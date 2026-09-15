@@ -858,7 +858,7 @@ document.addEventListener('click', function(e){
   }
 });
 
-// Klavye navigasyonu (sol/sağ ok)
+// Klavye navigasyonu (sol/sag ok)
 document.addEventListener('keydown', function(e){
   var modal = document.getElementById('media-modal');
   if(modal && modal.classList.contains('active')) return;
@@ -866,10 +866,18 @@ document.addEventListener('keydown', function(e){
   else if(e.key === 'ArrowRight') loadPage(currentPage + 1);
 });
 
-// İlk yüklemede pager'ı ayarla
+// Ilk yuklemede pager'i ayarla
 updatePager(1);
 })();
 </script>"""
+
+# .src-account-badge: hangi hesaptan geldigini gosteren kucuk badge (sadece iki hesap birlestirince gorunur)
+_ACCOUNT_BADGE_CSS = ('<style>.src-account-badge{display:inline-block;background:rgba(0,153,255,.18);'
+                      'color:#29b6f6;border:1px solid rgba(41,182,246,.35);border-radius:20px;'
+                      'font-size:10px;font-weight:700;padding:1px 7px;margin-top:3px;'
+                      'letter-spacing:.3px;max-width:100%;overflow:hidden;text-overflow:ellipsis;'
+                      'white-space:nowrap}</style>')
+MODERN_CSS = MODERN_CSS.replace('</style>', _ACCOUNT_BADGE_CSS + '</style>', 1)
 
 # Kaynak arşivlerdeki ana klasör adları
 JSON_DIR = 'json'
@@ -1561,7 +1569,8 @@ def _saved_media_cards(media_dir, owner_index, rel_base):
         dt = f.split('_')[0] if '_' in f else ''
         src_badge = ''
         if owner:
-            src_name, conv, created, from_, is_sender = owner
+            src_name, conv, created, from_, is_sender = owner[:5]
+            src_account = owner[5] if len(owner) > 5 else ''
             if is_sender:
                 cap = f'Ben → {conv}'
             else:
@@ -1569,6 +1578,7 @@ def _saved_media_cards(media_dir, owner_index, rel_base):
             cap += f' · {created or dt}'
             src_badge = src_name
         else:
+            src_account = ''
             cap = dt or f
         if is_vid:
             media_content = (f'<div style="position:relative;">'
@@ -1582,6 +1592,8 @@ def _saved_media_cards(media_dir, owner_index, rel_base):
         meta = '<div class="meta"><div class="date">' + esc(cap) + '</div>'
         if src_badge:
             meta += '<div class="loc">' + esc(src_badge) + '</div>'
+        if src_account:
+            meta += '<div class="src-account-badge">@' + esc(src_account) + '</div>'
         meta += '</div>'
         cards.append(
             f'<div class="media-card" data-modal-src="{esc(src)}" '
@@ -1803,6 +1815,7 @@ def _mem_card(r, fname, memories_rel_base):
     date = r.get('Date', '')
     location = r.get('Location', '')
     media_type = r.get('Media Type', '')
+    src_account = r.get('_src_account', '')
     cap_parts = [p for p in [date, media_type, location] if p]
     cap = ' | '.join(cap_parts)
     if is_vid:
@@ -1820,6 +1833,7 @@ def _mem_card(r, fname, memories_rel_base):
         f'<div class="date">{esc(date)}</div>'
         f'<div class="loc">{esc(location)}</div>'
         f'<div class="loc">{esc(media_type)}</div>'
+        + (f'<div class="src-account-badge">@{esc(src_account)}</div>' if src_account else '') +
         '</div></div>')
 
 

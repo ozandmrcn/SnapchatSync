@@ -79,6 +79,139 @@ ICON_FALLBACKS = {
     'default': ICON_BUBBLE,
 }
 
+# Rozet renkleri
+BADGE_COLORS = {
+    'SNAP': '#FFFC00', 'CHAT': '#0099FF', 'MEDIA': '#9B59B6',
+    'TEXT': '#95A5A6', 'NOTE': '#2ECC71', 'STATUS': '#E67E22',
+}
+
+# ---------------------------------------------------------------------------
+# Modern UI — Paylaşılan CSS ve Modal JS
+# ---------------------------------------------------------------------------
+
+MODERN_CSS = """<style>
+/* --- Modern UI Ekleri --- */
+.badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;
+font-weight:600;line-height:1.4;white-space:nowrap}
+.media-card{background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.08);
+overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.media-card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.14)}
+.media-card .thumb{width:100%;height:220px;object-fit:cover;display:block}
+.media-card .thumb-vid{width:100%;height:220px;object-fit:cover;display:block}
+.media-card .play-icon{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+width:48px;height:48px;background:rgba(0,0,0,.55);border-radius:50%;display:flex;
+align-items:center;justify-content:center}
+.media-card .play-icon svg{fill:#fff;width:22px;height:22px;margin-left:3px}
+.media-card .meta{padding:8px 10px;font-size:12px;color:#555}
+.media-card .meta .date{font-weight:600;color:#333}
+.media-card .meta .loc{color:#888;font-size:11px;margin-top:2px}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
+gap:16px;padding:12px 0}
+.msg-card{background:#f2f2f2;border-radius:10px;padding:10px 12px;margin-bottom:8px;
+box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.msg-card .msg-header{display:flex;justify-content:space-between;align-items:center}
+.msg-card .msg-header h4{margin:0;font-size:14px}
+.msg-card .msg-content{margin:6px 0;font-size:13px;color:#333}
+.msg-card .msg-content p{margin:4px 0}
+.msg-card .msg-date{font-size:11px;color:#999;text-align:right}
+.msg-card .msg-media{margin:8px 0;border-radius:8px;overflow:hidden;max-height:260px}
+.msg-card .msg-media img,.msg-card .msg-media video{width:100%;max-height:260px;object-fit:cover;display:block;border-radius:8px}
+.tablo-card{background:#fff;border-radius:10px;padding:14px 18px;margin-bottom:10px;
+box-shadow:0 1px 4px rgba(0,0,0,.07);border-left:4px solid #0099FF}
+.tablo-card .tc-header{display:flex;justify-content:space-between;align-items:center}
+.tablo-card .tc-body{margin-top:6px;font-size:13px;color:#444}
+.tablo-card .tc-date{font-size:11px;color:#999;margin-top:4px}
+/* Veri tabloları: yapıyı değiştirmeden modern görünüm */
+.rightpanel table{width:100%;border-collapse:separate;border-spacing:0;
+background:#fff;border-radius:10px;overflow:hidden;
+box-shadow:0 1px 4px rgba(0,0,0,.07)}
+.rightpanel thead{background:#f7f7f7}
+.rightpanel table th{background:#f3f3f3;font-weight:600;color:#333;
+border-bottom:1px solid #e0e0e0;padding:12px 15px}
+.rightpanel table td{border-bottom:1px solid #f0f0f0;padding:11px 15px;font-size:13px}
+.rightpanel table tr:last-child td{border-bottom:none}
+.rightpanel table tr:hover td{background:#fafafa}
+.leftpanel{transition:background .2s}
+.leftpanel li{transition:background .15s,border-left .15s;border-left:3px solid transparent}
+.leftpanel li:hover{background:#f0f0f0;border-left-color:#FFFC00}
+.leftpanel li.active{background:#f3f3f3;border-left-color:#0099FF;font-weight:600}
+.leftpanel .ghost{filter:drop-shadow(0 0 6px rgba(255,252,0,.35));
+transition:filter .3s}
+.leftpanel .ghost:hover{filter:drop-shadow(0 0 12px rgba(255,252,0,.6))}
+/* Modal */
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;
+background:rgba(0,0,0,.88);z-index:9999;justify-content:center;align-items:center;
+flex-direction:column}
+.modal-overlay.active{display:flex}
+.modal-content{max-width:90vw;max-height:80vh;position:relative}
+.modal-content img,.modal-content video{max-width:90vw;max-height:78vh;border-radius:6px;
+object-fit:contain;display:block}
+.modal-caption{text-align:center;color:#ccc;font-size:13px;margin-top:10px;min-height:18px}
+.modal-close{position:fixed;top:16px;right:24px;color:#fff;font-size:32px;
+cursor:pointer;z-index:10000;background:none;border:none;line-height:1}
+.modal-close:hover{color:#FFFC00}
+.modal-nav{position:fixed;top:50%;transform:translateY(-50%);color:#fff;font-size:40px;
+cursor:pointer;z-index:10000;background:none;border:none;padding:16px;
+user-select:none;opacity:.7;transition:opacity .15s}
+.modal-nav:hover{opacity:1}
+.modal-nav.prev{left:8px}
+.modal-nav.next{right:8px}
+</style>"""
+
+MODAL_JS = """<script>
+(function(){
+var overlay=document.getElementById('media-modal');
+if(!overlay)return;
+var content=overlay.querySelector('.modal-content');
+var caption=overlay.querySelector('.modal-caption');
+var items=Array.from(document.querySelectorAll('[data-modal-src]'));
+var idx=0;
+function show(i){
+  if(i<0||i>=items.length)return;
+  idx=i;
+  var el=items[i];
+  var src=el.getAttribute('data-modal-src');
+  var type=el.getAttribute('data-modal-type')||'image';
+  var cap=el.getAttribute('data-modal-caption')||'';
+  content.innerHTML='';
+  if(type==='video'){
+    var v=document.createElement('video');
+    v.src=src;v.controls=true;v.autoplay=true;
+    content.appendChild(v);
+  }else{
+    var img=document.createElement('img');
+    img.src=src;content.appendChild(img);
+  }
+  caption.textContent=cap;
+  overlay.classList.add('active');
+}
+items.forEach(function(el,i){
+  el.addEventListener('click',function(){show(i);});
+});
+document.querySelector('.modal-close').addEventListener('click',function(){
+  overlay.classList.remove('active');content.innerHTML='';
+});
+document.querySelector('.modal-nav.prev').addEventListener('click',function(){show(idx-1);});
+document.querySelector('.modal-nav.next').addEventListener('click',function(){show(idx+1);});
+document.addEventListener('keydown',function(e){
+  if(!overlay.classList.contains('active'))return;
+  if(e.key==='Escape'){overlay.classList.remove('active');content.innerHTML='';}
+  if(e.key==='ArrowLeft')show(idx-1);
+  if(e.key==='ArrowRight')show(idx+1);
+});
+overlay.addEventListener('click',function(e){
+  if(e.target===overlay){overlay.classList.remove('active');content.innerHTML='';}
+});
+})();
+</script>"""
+
+MODAL_HTML = ('<div id="media-modal" class="modal-overlay">'
+              '<button class="modal-close">&times;</button>'
+              '<button class="modal-nav prev">&#8249;</button>'
+              '<button class="modal-nav next">&#8250;</button>'
+              '<div class="modal-content"></div>'
+              '<div class="modal-caption"></div></div>')
+
 # Kaynak arşivlerdeki ana klasör adları
 JSON_DIR = 'json'
 HTML_DIR = 'html'
@@ -197,6 +330,67 @@ def msg_micros(m):
     if isinstance(um, (int, float)) and um:
         return int(um)
     return epoch_micros(m.get('Created'))
+
+
+# ---------------------------------------------------------------------------
+# Medya çözümleme (JSON -> disk dosyası)
+# ---------------------------------------------------------------------------
+
+def extract_mid_from_url(url):
+    """Snapchat medya URL'sinden mid=<uuid>'yi çıkarır; yoksa None."""
+    if not url:
+        return None
+    m = re.search(r'[?&]mid=([0-9a-fA-F\-]{36})', str(url))
+    return m.group(1) if m else None
+
+
+def memory_file_map(memories_dir):
+    """memories/ içindeki dosyaları {uuid: dosya_adı} sözlüğüne çevirir.
+    Dosya adı: <tarih>_<uuid>-main.<uzantı> veya <tarih>_<uuid>-overlay.<uzantı>"""
+    mapping = {}
+    if not memories_dir or not os.path.isdir(memories_dir):
+        return mapping
+    try:
+        for f in os.listdir(memories_dir):
+            if '_' not in f:
+                continue
+            parts = f.split('_')
+            if len(parts) < 2:
+                continue
+            uuid = parts[1]
+            for suffix in ('-main', '-overlay'):
+                if suffix in uuid:
+                    uuid = uuid[:uuid.index(suffix)]
+                    break
+            # -main önceliklidir (overlay aynı uuid için ikincil kopyadır)
+            if '-main' in f or uuid not in mapping:
+                mapping[uuid] = f
+    except OSError:
+        pass
+    return mapping
+
+
+def find_chat_media(media_dir, date_str, media_id):
+    """chat_media/ içinde '<date>_<media_id>.<uzantı>' dosyasını arar.
+    Uzantı diskten tespit edilir. Bulamazsa farklı dosyaları da dener."""
+    if not media_dir or not os.path.isdir(media_dir) or not media_id:
+        return None
+    if date_str:
+        cand = os.path.join(media_dir, f'{date_str}_{media_id}')
+        try:
+            for f in os.listdir(media_dir):
+                if f.startswith(cand + '.'):
+                    return f
+        except OSError:
+            pass
+    # tarih bilgisi olmadan da dene
+    try:
+        for f in os.listdir(media_dir):
+            if media_id in f:
+                return f
+    except OSError:
+        pass
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -377,11 +571,10 @@ def copy_file(src, dst):
     return True
 
 
-def backup_before_changes(synced_data):
+def backup_before_changes(synced_data, run_ts, meta):
     """synceddata/json ve synceddata/html klasörlerini yedekler."""
     bak_root = os.path.join(synced_data, BACKUPS)
-    now = datetime.now().strftime('%Y%m%d_%H%M%S')
-    dest = os.path.join(bak_root, now)
+    dest = os.path.join(bak_root, run_ts)
     made = []
     for sub in (JSON_DIR, HTML_DIR):
         src = os.path.join(synced_data, sub)
@@ -389,8 +582,112 @@ def backup_before_changes(synced_data):
             copy_tree(src, os.path.join(dest, sub))
             made.append(sub)
     if made:
-        print(f'   Yedek oluşturuldu: synceddata/{BACKUPS}/{now} ({", ".join(made)})')
+        # Kullanıcı bilgileri yedek içinde ayrıca saklanır
+        write_json_file(os.path.join(dest, 'meta.json'), meta)
+        print(f'   Yedek oluşturuldu: synceddata/{BACKUPS}/{run_ts} ({", ".join(made)})')
     return dest if made else None
+
+
+# ---------------------------------------------------------------------------
+# Kullanıcı adı karşılaştırma + senkron geçmişi
+# ---------------------------------------------------------------------------
+
+def read_username(json_dir):
+    """Bir kaynağın json/account.json dosyasındaki kullanıcı adını döner."""
+    acc = read_json_file(os.path.join(json_dir, JSON_DIR, 'account.json'))
+    if isinstance(acc, dict):
+        bi = acc.get('Basic Information')
+        if isinstance(bi, dict):
+            return bi.get('Username') or None
+    return None
+
+
+def resolve_username(candidates):
+    """candidates: [(etiket, kök_dizin), ...]. Kullanıcı adlarını karşılaştırır:
+    aynıysa sorunsuz devam eder, farklıysa kullanıcıdan 1/2 seçimi ister.
+    Geri döner: (self_username, seçilen_kaynak_kökü veya None, meta)"""
+    usernames = {}
+    for label, root_dir in candidates:
+        usernames[label] = read_username(root_dir)
+    meta = {'usernames': usernames, 'conflict': False, 'chosen': None}
+
+    named = []
+    for i, (label, root_dir) in enumerate(candidates):
+        u = usernames[label]
+        if u:
+            named.append((i, label, root_dir, u))
+    if not named:
+        return '', None, meta
+
+    base = named[0][3]
+    if all(u == base for _, _, _, u in named):
+        meta['chosen'] = base
+        return base, named[0][2], meta
+
+    print('\nUYARI: Farklı kullanıcı adları tespit edildi!')
+    print('Mevcut kullanıcı bilgileri:')
+    for i, label, root_dir, u in named:
+        print(f'   [{i + 1}] {u}   ({label})')
+    while True:
+        try:
+            ans = input('Hangi kullanıcı baskın olsun (numara)? ').strip()
+        except EOFError:
+            ans = ''
+        try:
+            idx = int(ans) - 1
+        except (ValueError, TypeError):
+            idx = -1
+        chosen = next((c for c in named if c[0] == idx), None)
+        if chosen is None:
+            print('   Geçersiz seçim; doğru numarayı girin.')
+            continue
+        _, label, root_dir, u = chosen
+        meta['conflict'] = True
+        meta['chosen'] = u
+        return u, root_dir, meta
+
+
+def write_backups_index(bak_root, hist):
+    """backups/ klasörü için kısa, bağımsız bir HTML geçmiş sayfası üretir."""
+    rows = []
+    for h in reversed(hist):
+        users = ' / '.join(str(u or '-') for u in h.get('usernames', {}).values())
+        chosen = h.get('chosen_username') or '-'
+        ts = h.get('backup_dir')
+        link = f'<a href="{esc(ts)}/" style="color: #0099FF;">aç</a>' if ts else '-'
+        rows.append(
+            f'<tr><td>{esc(h.get("timestamp"))}</td>'
+            f'<td>Aksiyon {h.get("action")}</td>'
+            f'<td>{esc(users)}</td>'
+            f'<td>{esc(chosen)}</td>'
+            f'<td>{h.get("chat_conversations", "-")} sohbet / {h.get("snap_conversations", "-")} snap</td>'
+            f'<td>{link}</td></tr>')
+    page = ('<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">'
+            '<title>Senkronizasyon Yedek Geçmişi</title>'
+            '<style>body{font-family:Arial,sans-serif;margin:30px;color:#333}'
+            'h1{font-size:20px}table{border-collapse:collapse;width:100%;margin-top:10px}'
+            'th,td{border:1px solid #ddd;padding:8px;text-align:left;font-size:13px}'
+            'th{background:#f3f3f3}</style></head><body>'
+            '<h1>Senkronizasyon Yedek Geçmişi</h1>'
+            '<p>Bu sayfa <b>sync.py</b> aracının çalıştırma/backup kayıtlarını listeler:'
+            ' hangi iki hesap birleştirildi, hangisi baskın seçildi ve yedekler.</p>'
+            '<table><tr><th>Tarih</th><th>Aksiyon</th><th>Hesap(lar)</th>'
+            '<th>Baskın Kullanıcı</th><th>Konuşmalar</th><th>Yedek</th></tr>'
+            + ''.join(rows) + '</table></body></html>')
+    write_if_different(os.path.join(bak_root, 'index.html'), page)
+
+
+def save_sync_history(synced_data, run_meta):
+    """Çalıştırma kaydını backups/_history.json içine ekler ve backups/index.html'i günceller."""
+    bak_root = os.path.join(synced_data, BACKUPS)
+    os.makedirs(bak_root, exist_ok=True)
+    hist_path = os.path.join(bak_root, '_history.json')
+    hist = read_json_file(hist_path)
+    if not isinstance(hist, list):
+        hist = []
+    hist.append(run_meta)
+    write_json_file(hist_path, hist)
+    write_backups_index(bak_root, hist)
 
 
 # ---------------------------------------------------------------------------
@@ -403,7 +700,44 @@ def thread_button(key, sub_dir, label):
             f'{label}: {key}{CHEVRON_SVG}</button></div>')
 
 
-def chat_card(m, icons):
+def _badge(typ):
+    """Rozet HTML'i (renkli Media Type etiketi)."""
+    t = (typ or 'MESAJ').strip() or 'MESAJ'
+    col = BADGE_COLORS.get(t, '#95A5A6')
+    fg = '#111' if t in ('SNAP',) else '#fff'
+    return f'<span class="badge" style="background:{col};color:{fg};">{esc(t)}</span>'
+
+
+def _media_thumb_html(m, media_rel_base, media_dir=None):
+    """Mesaj medyasını diskten bulup thumbnail HTML üretir (data-modal-src ile)."""
+    mid = m.get('Media IDs')
+    if not mid:
+        return ''
+    date_str = ''
+    created = m.get('Created')
+    if created:
+        date_str = str(created)[:10]
+    fname = find_chat_media(media_dir, date_str, mid)
+    if not fname:
+        return ''
+    base = media_rel_base or ''
+    if base and not base.endswith('/'):
+        base += '/'
+    src = base + fname
+    is_img = fname.lower().endswith(('.jpg', '.jpeg', '.png', '.gif', '.webp'))
+    data_type = 'image' if is_img else 'video'
+    cap = f'{m.get("From", "")} - {m.get("Created", "")}'.strip(' -')
+    if is_img:
+        return (f'<div class="msg-media"><img loading="lazy" src="{esc(src)}" '
+                f'data-modal-src="{esc(src)}" data-modal-type="image" '
+                f'data-modal-caption="{esc(cap)}" alt="medya"></div>')
+    return (f'<div class="msg-media"><video loading="lazy" '
+            f'data-modal-src="{esc(src)}" data-modal-type="video" '
+            f'data-modal-caption="{esc(cap)}" preload="metadata" muted>'
+            f'<source src="{esc(src)}"></video></div>')
+
+
+def chat_card(m, icons, media_rel_base='', media_dir=None):
     saved = '<button class="saved">Saved</button>' if m.get('IsSaved') else ''
     content = m.get('Content')
     if content is not None and _has_real_content(content):
@@ -411,30 +745,28 @@ def chat_card(m, icons):
     else:
         content_html = ''
     typ = m.get('Media Type') or ''
-    icon = icons.get(typ, ICON_FALLBACKS.get(typ, ICON_FALLBACKS['default']))
-    return ('<div style="background: #f2f2f2; border-radius: 7px; padding: 3px; margin-bottom:4px;">'
-            '<span><div style="display: flex; justify-content: space-between;">'
-            '<div style="display: flex;">' + saved +
-            f'<h4 style="float: left ">{esc(m.get("From"))}</h4></div>'
-            '<div>' + icon +
-            f'<span style="transform: translate(155px, 9px); left: 50%; position: absolute; '
-            f'font-weight: bold; padding-top: 13px;">{esc(typ)}</span></div>'
-            '</div><hr style=\'margin-top:-1em\'>' + content_html +
-            f'<h6 style="color: gray; display: flex; justify-content: end;">{esc(m.get("Created"))}</h6>'
-            '</span></div>')
+    badge = _badge(typ)
+    media_html = _media_thumb_html(m, media_rel_base, media_dir)
+    return ('<div class="msg-card">'
+            '<div class="msg-header">'
+            '<div style="display:flex;align-items:center;">' + saved +
+            f'<h4 style="margin-left:6px;">{esc(m.get("From"))}</h4></div>'
+            '<div style="display:flex;align-items:center;gap:8px;">' + badge + '</div>'
+            '</div><div class="msg-content">' + content_html + '</div>'
+            + media_html +
+            f'<div class="msg-date">{esc(m.get("Created"))}</div></div>')
 
 
-def snap_card(m, icons):
+def snap_card(m, icons, media_rel_base='', media_dir=None):
     typ = m.get('Media Type') or ''
-    icon = icons.get(typ, ICON_FALLBACKS.get(typ, ICON_FALLBACKS['default']))
-    return ('<div style="background: #f2f2f2; border-radius: 7px; padding: 3px; margin-bottom:4px;">'
-            '<div style="display: flex; justify-content: space-between; height:45px; ">'
-            f'<h4 style="float: left ">{esc(m.get("From"))}</h4>'
-            + icon +
-            f'<span style="transform: translate(155px, 9px); left: 50%; position: absolute; '
-            f'font-weight: bold; padding-top: 13px;">{esc(typ)}</span>'
-            f'<h6 style="color: grey">{esc(m.get("Created"))}</h6>'
-            '</div></div>')
+    badge = _badge(typ)
+    media_html = _media_thumb_html(m, media_rel_base, media_dir)
+    return ('<div class="msg-card">'
+            '<div class="msg-header">'
+            f'<h4>{esc(m.get("From"))}</h4>'
+            + badge +
+            '</div>' + media_html +
+            f'<div class="msg-date">{esc(m.get("Created"))}</div></div>')
 
 
 def find_ref(html_dirs, rel):
@@ -446,12 +778,12 @@ def find_ref(html_dirs, rel):
     return None
 
 
-def subpage_data(msg_list, is_snap, icons):
+def subpage_data(msg_list, is_snap, icons, media_rel_base='', media_dir=None):
     """Tüm mesaj kartlarını üretir (yeni -> eski)."""
     msgs = sorted(msg_list, key=msg_micros, reverse=True)
     if is_snap:
-        return ''.join(snap_card(m, icons) for m in msgs)
-    return ''.join(chat_card(m, icons) for m in msgs)
+        return ''.join(snap_card(m, icons, media_rel_base, media_dir) for m in msgs)
+    return ''.join(chat_card(m, icons, media_rel_base, media_dir) for m in msgs)
 
 
 # ---------------------------------------------------------------------------
@@ -472,11 +804,12 @@ def build_thread_main(html_dirs, rel, keys, sub_dir, label):
     bdx = ref.find('</body>')
     suffix = ref[bdx:] if bdx != -1 else ''
     buttons = ''.join(thread_button(key, sub_dir, label) for key in sorted(keys))
-    return prefix + BORDER_OPEN + buttons + BORDER_CLOSE + RIGHTPANEL_CLOSE + suffix
+    return prefix + MODERN_CSS + BORDER_OPEN + buttons + BORDER_CLOSE + RIGHTPANEL_CLOSE + suffix
 
 
-def build_subpage(html_dirs, rel, messages, is_snap, icons, fallback_h1):
-    """Bağımsız bir sohbet/snap alt sayfasını üretir."""
+def build_subpage(html_dirs, rel, messages, is_snap, icons, fallback_h1,
+                  media_rel_base='', media_dir=None):
+    """Bağımsız bir sohbet/snap alt sayfasını üretir (modern UI)."""
     refp = find_ref(html_dirs, rel)
     if refp:
         ref = norm(read_text(refp))
@@ -485,45 +818,124 @@ def build_subpage(html_dirs, rel, messages, is_snap, icons, fallback_h1):
         bdx = ref.find('</body>')
         suffix = ref[bdx:] if bdx != -1 else ''
         if idx == -1:
-            # Hiç kart yoksa yine de prefix/suffix'i sağlıklı kur
             prefix = ref[:bdx] if bdx != -1 else ref
             suffix = ''
     else:
         prefix = '<html><body><div class="rightpanel">'
         prefix += f'<div style="display: flex">{BACK_SVG}<h1>{esc(fallback_h1)}</h1></div>'
         suffix = '</div></body></html>'
-    cards = subpage_data(messages, is_snap, icons)
-    return prefix + cards + suffix
+    cards = subpage_data(messages, is_snap, icons, media_rel_base, media_dir)
+    body_close_idx = suffix.find('</body>') if suffix else -1
+    if body_close_idx != -1:
+        pre_body = suffix[:body_close_idx]
+        post_body = suffix[body_close_idx:]
+    else:
+        pre_body = suffix
+        post_body = '</body></html>'
+    return prefix + MODERN_CSS + cards + MODAL_HTML + pre_body + MODAL_JS + post_body
 
 
-def build_memories(html_dirs, rel, records):
-    """memories_history.html sayfasını, indirme betiğini bozmadan üretir."""
+def _mem_card(r, fname, memories_rel_base):
+    """Tek bir anı galeri kartı üretir."""
+    src = f'{memories_rel_base}/{fname}'
+    is_vid = fname.lower().endswith('.mp4')
+    data_type = 'video' if is_vid else 'image'
+    date = r.get('Date', '')
+    location = r.get('Location', '')
+    media_type = r.get('Media Type', '')
+    cap_parts = [p for p in [date, media_type, location] if p]
+    cap = ' | '.join(cap_parts)
+    if is_vid:
+        media_content = (f'<div style="position:relative;">'
+                         f'<video class="thumb-vid" src="{esc(src)}" preload="metadata" muted></video>'
+                         f'<div class="play-icon"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>'
+                         f'</div>')
+    else:
+        media_content = f'<img class="thumb" src="{esc(src)}" loading="lazy" alt="anı">'
+    return (
+        f'<div class="media-card" data-modal-src="{esc(src)}" '
+        f'data-modal-type="{data_type}" data-modal-caption="{esc(cap)}">'
+        + media_content +
+        '<div class="meta">'
+        f'<div class="date">{esc(date)}</div>'
+        f'<div class="loc">{esc(location)}</div>'
+        f'<div class="loc">{esc(media_type)}</div>'
+        '</div></div>')
+
+
+def build_memories(html_dirs, rel, records, memories_rel_base='../memories',
+                   memories_dir=None):
+    """memories_history.html — galeri grid + modal."""
     refp = find_ref(html_dirs, rel)
     if not refp:
         print(f'   UYARI: {rel} referansı bulunamadı!')
         return None
     ref = norm(read_text(refp))
-    # Başlık satırının sonunu bul: <b>Date</b> başlığından sonraki </tr>
-    th_idx = ref.find('<tr><th')
-    if th_idx == -1:
-        print(f'   UYARI: {rel} tablo başlığı bulunamadı!')
-        return None
-    header_end = ref.find('</tr>', th_idx) + len('</tr>')
-    prefix = ref[:header_end]
-    tbody_idx = ref.find('</tbody>')
-    suffix = ref[tbody_idx:] if tbody_idx != -1 else '</tbody></table></div></body>'
-    rows = []
+    # Prefix: head + leftpanel + rightpanel açılışı + h1 + açıklama, indirme
+    # betiğinin hemen öncesine kadar (eski tablo/indirme kısmı atılır).
+    rp_idx = ref.find('class="rightpanel">')
+    if rp_idx == -1:
+        rp_idx = 0
+    script_idx = ref.find('<script>', rp_idx)
+    if script_idx == -1:
+        script_idx = ref.find('<div id=', rp_idx)
+    prefix = ref[:script_idx] if script_idx != -1 else ref
+
+    # Tail: Snapchat çıktısında nav-betigi </body>'den SONRA gelir.
+    # Bu yüzden kuyruğu </body>'den itibaren al (nav betiği + </html>).
+    tail_idx = ref.rfind('</body>')
+    tail = ref[tail_idx:] if tail_idx != -1 else '\n</body></html>'
+
+    # Medya dosya eşlemesi
+    media_map = memory_file_map(memories_dir) if memories_dir else {}
+
+    # İlk geçiş: mid üzerinden eşleme (mevcut mantık)
+    used_files = set()
+    unmatched_recs = []
+    cards = []
     for r in records:
         url = r.get('Media Download Url') or r.get('Download Link') or ''
-        rows.append(
-            f'<tr><td>{esc(r.get("Date"))}</td><td>{esc(r.get("Media Type"))}</td>'
-            f'<td>{esc(r.get("Location"))}</td>'
-            f'<td><span class="require-js-enabled"><a href="#" '
-            f'onclick="downloadMemories(\'{esc(url)}\', this, true); return false;" '
-            f'style="color: #0099FF; text-decoration: underline;">Download</a></span>'
-            f'<noscript><span style="color: #999; font-style: italic;">Requires JavaScript</span>'
-            f'</noscript></td></tr>')
-    return prefix + ''.join(rows) + suffix
+        mid = extract_mid_from_url(url)
+        fname = media_map.get(mid) if mid else None
+        if not fname:
+            unmatched_recs.append(r)
+            continue
+        used_files.add(fname)
+        cards.append(_mem_card(r, fname, memories_rel_base))
+
+    # İkinci geçiş: mid'siz kayıtları tarih + tür bazında dosyayla eşle
+    # (Snapchat dışa aktarımında URL boş olabiliyor ama dosya diskte var)
+    if unmatched_recs and memories_dir:
+        # Eşlenmemiş dosyaları topla
+        avail_files = [f for f in media_map.values() if f not in used_files]
+
+        # Tarih grubuna göre organize et
+        from collections import defaultdict
+        rec_by_date = defaultdict(list)
+        for r in unmatched_recs:
+            d = str(r.get('Date', ''))[:10]
+            rec_by_date[d].append(r)
+
+        avail_by_date = defaultdict(list)
+        for f in avail_files:
+            d = f.split('_')[0] if '_' in f else ''
+            avail_by_date[d].append(f)
+
+# Her tarih grubunda sıralı eşle (uuid yok; gün-içi eşleme keyfi).
+        # mid'li kayıtlar dosyalarını 1. geçişte ALDIĞI için kalanlar yalnızca
+        # url'siz kayıtlarla gerçek dosyalar arasındadır.
+        for d, drecs in rec_by_date.items():
+            dfiles = sorted(avail_by_date.get(d, []))
+            if not dfiles:
+                continue
+
+            sorted_recs = sorted(drecs, key=lambda r: str(r.get('Date', '')))
+            for r, fname in zip(sorted_recs, dfiles):
+                used_files.add(fname)
+                cards.append(_mem_card(r, fname, memories_rel_base))
+
+    gallery = '<div class="gallery-grid">' + ''.join(cards) + '</div>'
+    return prefix + MODERN_CSS + gallery + MODAL_HTML + RIGHTPANEL_CLOSE + MODAL_JS + tail
 
 
 def build_tablo(html_dirs, rel, merged):
@@ -534,6 +946,7 @@ def build_tablo(html_dirs, rel, merged):
         print(f'   UYARI: {rel} referansı bulunamadı!')
         return None
     ref = norm(read_text(refp))
+    is_ai = rel.startswith('snapchat_ai')
 
     # Bölüm ayrıştırma
     h3s = list(re.finditer(r'<h3>[^<]*</h3>', ref))
@@ -594,30 +1007,45 @@ def build_tablo(html_dirs, rel, merged):
         keys_info[key] = {'records': val}
 
     # Üretilen çıktıyı birleştir
-    out_parts = []
-    idx = ref.find('<div class="rightpanel">')
-    if idx == -1:
-        idx = 0
-    # Sağ panelin başlangıcından ilk h3' e kadar (giriş kısmı)
-    first_h3 = ref.find('<h3>')
-    rightpanel = ref[idx:]
+    # Sayfa kabuğu korunur: <!DOCTYPE>, <head><style>, <div class="leftpanel">
+    # menüsü ve sağ panelin açılışı ile h1/açıklama kısmı.
+    rp_idx = ref.find('<div class="rightpanel">')
+    if rp_idx == -1:
+        rp_idx = 0
+    first_h3 = ref.find('<h3>', rp_idx)
+    out_parts = [ref[:rp_idx], MODERN_CSS]
     if first_h3 != -1:
-        intro_head = rightpanel[:first_h3 - idx] if first_h3 > idx else ''
+        out_parts.append(ref[rp_idx:first_h3])
     else:
-        intro_head = rightpanel
-    out_parts.append(intro_head)
+        out_parts.append(ref[rp_idx:])
 
     used_keys = set()
-    for h3tag, seg in segments:
+    last_seg = len(segments) - 1
+    for i, (h3tag, seg) in enumerate(segments):
         h3, intro, tab_open, header_row = seg_parts(seg)
         seg_rows = _section_row_tuples(seg)
         key = _match_key_rowwise(header_row, seg_rows, keys_info)
         if key is None:
-            out_parts.append(seg)
+            if i != last_seg:
+                out_parts.append(seg)
+            else:
+                # Son bölüm eşleşmese bile kuyruk (</div></body><script>…)
+                # 'suffix' tarafından eklenecek; bölümü tablosuyla birlikte koru.
+                t = seg.find('</table>')
+                out_parts.append(seg if t == -1 else seg[:t + len('</table>')])
             continue
         used_keys.add(key)
         recs = keys_info[key]['records']
         header_cells = _header_cells(header_row)
+        if is_ai:
+            out_parts.append(h3tag)
+            out_parts.append(intro) if intro else None
+            out_parts.append(_snapchat_ai_cards(recs))
+            if i != last_seg:
+                end_table = seg.find('</table>')
+                if end_table != -1:
+                    out_parts.append(seg[end_table + len('</table>'):])
+            continue
         rows_html = ''.join(_record_rows(r, header_cells, len(recs)) for r in recs)
         out_parts.append(h3tag)
         out_parts.append(intro) if intro else None
@@ -627,10 +1055,13 @@ def build_tablo(html_dirs, rel, merged):
             out_parts.append(header_row)
         out_parts.append(rows_html)
         out_parts.append('</table>')
-        # varsa bölüm sonu fazladan yazıları koru
-        end_table = seg.find('</table>')
-        if end_table != -1:
-            out_parts.append(seg[end_table + len('</table>'):])
+        # Bölüm sonu fazladan yazıları koru (yalnızca son bölüm değilse;
+        # son bölümün kuyruğu = </div></body><script>…</html>, onu 'suffix'
+        # zaten ekliyor, tekrarlanmaması için burada atlanır)
+        if i != last_seg:
+            end_table = seg.find('</table>')
+            if end_table != -1:
+                out_parts.append(seg[end_table + len('</table>'):])
 
     # JSON'da olup HTML'de bölümü olmayan (yeni veri gelen) anahtarlar için
     # otomatik bölüm ekle
@@ -644,15 +1075,25 @@ def build_tablo(html_dirs, rel, merged):
             '<th style="white-space: nowrap; overflow: hidden;"><b>' + esc(c) + '</b></th>'
             for c in cols)
         header_row = '<tr>' + th_cells + '</tr>'
+        if is_ai:
+            out_parts.append(f'<h3>{esc(key)}</h3>')
+            out_parts.append(_snapchat_ai_cards(info['records']))
+            continue
         rows_html = ''.join(_record_rows(r, header_cells, len(info['records'])) for r in info['records'])
         out_parts.append(f'<h3>{esc(key)}</h3><table style="table-layout: auto;">')
         out_parts.append(header_row)
         out_parts.append(rows_html)
         out_parts.append('</table>')
 
-    bdx = ref.find('</body>')
-    body_close = ref[bdx:] if bdx != -1 else '</body>'
-    return ''.join(out_parts) + RIGHTPANEL_CLOSE + body_close
+    # Sondaki kabuk: son </table>'den sonrası (</div></body> + script + 
+    # </html>) aynen korunur; script iki kez yazılmaz.
+    tables = list(re.finditer(r'</table>', ref))
+    if tables:
+        suffix = ref[tables[-1].end():]
+    else:
+        bdx = ref.rfind('</body>')
+        suffix = ref[bdx:] if bdx != -1 else '</body>'
+    return ''.join(out_parts) + suffix
 
 
 def _section_row_tuples(seg):
@@ -682,6 +1123,43 @@ def _record_rows(rec, header_cells, n):
     vals = _rec_values(rec)
     cells = ''.join(f'<td>{esc(v)}</td>' for v in vals[:len(header_cells)])
     return f'<tr>{cells}</tr>'
+
+
+CAMERA_SVG = ('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" '
+              'stroke="#666" stroke-width="1.8" style="flex:none;">'
+              '<rect x="3" y="7" width="18" height="13" rx="2"/>'
+              '<circle cx="12" cy="13" r="3.5"/>'
+              '<path d="M8 7l1.5-2.5h5L16 7"/></svg>')
+
+
+def _snapchat_ai_cards(recs):
+    """My AI kayıtlarını modern kart olarak üretir (Type rozeti + içerik)."""
+    cards = []
+    for r in recs:
+        typ = (r.get('Type') or '').strip()
+        content = r.get('Content') or ''
+        ts = r.get('Timestamp') or ''
+        ip = r.get('IP Address')
+        badge = _badge(typ)
+        if typ == 'SNAP':
+            if content and content.startswith('snap_'):
+                body = ('<div style="display:flex;align-items:center;gap:8px;">'
+                        + CAMERA_SVG +
+                        f'<span style="font-style:italic;font-family:monospace;'
+                        f'color:#333;">{esc(content)}</span></div>'
+                        '<div style="color:#999;font-size:11px;margin-top:4px;">'
+                        '(medya dosyası arşivde mevcut değil)</div>')
+            else:
+                body = ('<div style="display:flex;align-items:center;gap:8px;color:#777;">'
+                        + CAMERA_SVG + 'Görsel içeriği yok</div>')
+        else:
+            body = f'<div style="white-space:pre-wrap;">{esc(content)}</div>'
+        ip_html = f'<div class="tc-date">IP: {esc(ip)}</div>' if ip else ''
+        cards.append(
+            '<div class="tablo-card"><div class="tc-header">' + badge +
+            f'<span class="tc-date">{esc(ts)}</span></div>'
+            '<div class="tc-body">' + body + '</div>' + ip_html + '</div>')
+    return ''.join(cards)
 
 
 # ---------------------------------------------------------------------------
@@ -754,16 +1232,24 @@ def main():
     if has_old:
         html_import_dirs.append(os.path.join(old_data, HTML_DIR))
 
-    # Kullanıcı adı (IsSender tahmini için)
-    self_username = None
-    for src in json_sources:
-        acc = read_json_file(os.path.join(src, 'account.json'))
-        if isinstance(acc, dict) and isinstance(acc.get('Basic Information'), dict):
-            self_username = acc['Basic Information'].get('Username')
-        if self_username:
-            break
+    # Kullanıcı adı karşılaştırması (IsSender tahmini + hangi hesap baskın)
+    account_sources = []
+    if has_synced:
+        account_sources.append(('synceddata', synced_data))
+    if has_new:
+        account_sources.append(('newdata', new_data))
+    if has_old and not has_synced:
+        account_sources.append(('olddata', old_data))
+    action = 1 if not has_synced else 2
+    run_ts_now = datetime.now()
+    run_ts = run_ts_now.strftime('%Y%m%d_%H%M%S')
+    self_username, dominant_root, user_meta = resolve_username(account_sources)
     if not self_username:
         self_username = ''
+    if user_meta['conflict']:
+        print(f'   Seçilen baskın kullanıcı: {self_username}')
+    else:
+        print(f'   Kullanıcı adı: {self_username}')
 
     out_json = os.path.join(synced_data, JSON_DIR)
     out_html = os.path.join(synced_data, HTML_DIR)
@@ -773,8 +1259,17 @@ def main():
     # ------------------------------------------------------------------
     # 0) Yedekle (synceddata varsa değişikliklerden önce)
     # ------------------------------------------------------------------
+    bak_meta = {
+        'timestamp': run_ts_now.strftime('%Y-%m-%d %H:%M:%S'),
+        'action': action,
+        'sources': [label for label, _ in account_sources],
+        **user_meta,
+    }
+    backup_dir = None
     if has_synced:
-        backup_before_changes(synced_data)
+        backup_dir = backup_before_changes(synced_data, run_ts, bak_meta)
+        if backup_dir:
+            backup_dir = run_ts
 
     # ------------------------------------------------------------------
     # 1) JSON birleştirme
@@ -842,6 +1337,14 @@ def main():
     # ------------------------------------------------------------------
     # 3) Birleştirilmiş JSON'ları yaz
     # ------------------------------------------------------------------
+    # Farklı kullanıcılar vardıysa kullanıcının seçtiği hesabın bilgileri
+    # (account.json) baskın olsun (scalar alanlar seçilen kaynaktan gelir).
+    if dominant_root is not None:
+        dom_acc = read_json_file(os.path.join(dominant_root, JSON_DIR, 'account.json'))
+        if dom_acc:
+            merged_regular['account.json'] = merge_values(
+                merged_regular.get('account.json', {}), dom_acc)
+
     for fname in ('chat_history.json', 'snap_history.json'):
         write_json_file(os.path.join(out_json, fname), merged_thread[fname])
     for fname, data in merged_regular.items():
@@ -852,7 +1355,19 @@ def main():
     print(f'\nSohbet konuşmaları: {len(chat_dict)} | Snap konuşmaları: {len(snap_dict)}')
 
     # ------------------------------------------------------------------
-    # 4) HTML yeniden üretimi
+    # 4) Medya kopyalama (HTML üretiminden ÖNCE — thumbnaller ve galeri
+    #    güncel dosyaları görsün; yeni gelen anı/medya dosyaları önce
+    #    synceddata klasörlerine kopyalanır, sonra HTML onlara göre üretilir)
+    # ------------------------------------------------------------------
+    print('\nMedya dosyaları kopyalanıyor (mevcutlar asla üzerine yazılmaz)...')
+    for mdir in (CHAT_MEDIA_DIR, MEMORIES_DIR):
+        for src in media_sources:
+            s = os.path.join(src, mdir)
+            if os.path.isdir(s):
+                copy_tree(s, os.path.join(synced_data, mdir), label=mdir)
+
+    # ------------------------------------------------------------------
+    # 5) HTML yeniden üretimi
     # ------------------------------------------------------------------
     print('\nHTML sayfaları yeniden üretiliyor...')
 
@@ -868,22 +1383,35 @@ def main():
             print(f'   {rel} -> {len(keys)} düğme')
 
     # Alt sayfalar (sohbet / snap mesajları)
+    # Medya klasörleri (subpage'lerden göreceli yollar ve disk yolları)
+    chat_media_rel = '../../chat_media'
+    snap_media_rel = '../../snap_media'  # snap_media yoksa kullanılmaz
+    synced_chat_media = os.path.join(synced_data, CHAT_MEDIA_DIR) if has_synced else None
+    new_chat_media = os.path.join(new_data, CHAT_MEDIA_DIR) if has_new else None
+    old_chat_media = os.path.join(old_data, CHAT_MEDIA_DIR) if has_old else None
+    disk_chat_media = synced_chat_media or new_chat_media or old_chat_media
+
     for sub, is_chat in (('chat_history', True), ('snap_history', False)):
         merged = chat_dict if is_chat else snap_dict
         tag = 'sohbet' if is_chat else 'snap'
+        media_base = chat_media_rel if is_chat else chat_media_rel
+        sub_ref = html_import_dirs if html_import_dirs else html_dirs
         for key, msgs in merged.items():
             rel_sub = os.path.join(sub, f'subpage_{key}.html')
-            content = build_subpage(html_dirs, rel_sub, msgs, not is_chat,
-                                    _collect_icons(html_dirs, sub, key),
-                                    f'Sohbet Geçmişi: {key}' if is_chat else f'Snap Geçmişi: {key}')
+            content = build_subpage(sub_ref, rel_sub, msgs, not is_chat,
+                                    _collect_icons(sub_ref, sub, key),
+                                    f'Sohbet Geçmişi: {key}' if is_chat else f'Snap Geçmişi: {key}',
+                                    media_rel_base=media_base, media_dir=disk_chat_media)
             write_if_different(os.path.join(out_html, rel_sub), content)
         print(f'   {sub}/ -> {len(merged)} alt sayfa')
 
-    # Tablolu sayfalar
+    # Tablolu sayfalar (referans hep ORİJİNAL indirmeden alınır; synceddata
+    # içindeki yeniden üretilmiş sayfa kabuk kaybına uğramış olabilir)
+    tablo_ref = html_import_dirs if html_import_dirs else html_dirs
     for rel in REGEN_TABLO:
         stem = rel[:-len('.html')]
         data = merged_regular.get(stem + '.json', {})
-        content = build_tablo(html_dirs, rel, data)
+        content = build_tablo(tablo_ref, rel, data)
         if content is not None:
             write_if_different(os.path.join(out_html, rel), content)
             print(f'   {rel} güncellendi')
@@ -891,13 +1419,21 @@ def main():
     # Anılar
     mem_data = merged_regular.get('memories_history.json', {})
     records = mem_data.get('Saved Media', []) if isinstance(mem_data, dict) else []
-    content = build_memories(html_dirs, REGEN_MEMORIES, records)
+    # Anı medya klasörü (synceddata/memories)
+    synced_mem = os.path.join(synced_data, MEMORIES_DIR) if has_synced else None
+    new_mem = os.path.join(new_data, MEMORIES_DIR) if has_new else None
+    old_mem = os.path.join(old_data, MEMORIES_DIR) if has_old else None
+    disk_memories = synced_mem or new_mem or old_mem
+    mem_ref = html_import_dirs if html_import_dirs else html_dirs
+    content = build_memories(mem_ref, REGEN_MEMORIES, records,
+                             memories_rel_base='../memories',
+                             memories_dir=disk_memories)
     if content is not None:
         write_if_different(os.path.join(out_html, REGEN_MEMORIES), content)
         print(f'   {REGEN_MEMORIES} -> {len(records)} kayıt')
 
     # ------------------------------------------------------------------
-    # 5) Statik sayfaların kopyalanması
+    # 6) Statik sayfaların kopyalanması
     # ------------------------------------------------------------------
     print('\nStatik sayfalar kopyalanıyor (üzerine yazılmaz)...')
     for page in COPY_PAGES:
@@ -922,20 +1458,6 @@ def main():
                 copy_file(src, os.path.join(out_html, page))
 
     # ------------------------------------------------------------------
-    # 6) Medya kopyalama
-    # ------------------------------------------------------------------
-    print('\nMedya dosyaları kopyalanıyor (mevcutlar asla üzerine yazılmaz)...')
-    for mdir in (CHAT_MEDIA_DIR, MEMORIES_DIR):
-        found = False
-        for src in media_sources:
-            s = os.path.join(src, mdir)
-            if os.path.isdir(s):
-                copy_tree(s, os.path.join(synced_data, mdir), label=mdir)
-                found = True
-        if not found:
-            print(f'   {mdir}/ boş ya da eksik (atlandı)')
-
-    # ------------------------------------------------------------------
     # 7) Özet
     # ------------------------------------------------------------------
     n_chat_media = len(listdir(os.path.join(synced_data, CHAT_MEDIA_DIR)))
@@ -943,13 +1465,39 @@ def main():
     n_sub_chat = len(listdir(os.path.join(synced_data, HTML_DIR, 'chat_history')))
     n_sub_snap = len(listdir(os.path.join(synced_data, HTML_DIR, 'snap_history')))
     print('\n===== SENKRONİZASYON ÖZETİ =====')
-    print(f'Sohbet konuşması (JSON): {len(chat_dict)}')
-    print(f'Snap konuşması (JSON):   {len(snap_dict)}')
-    print(f'Sohbet alt sayfaları:      {n_sub_chat}')
-    print(f'Snap alt sayfaları:        {n_sub_snap}')
-    print(f'chat_media dosyası:        {n_chat_media}')
-    print(f'memories dosyası:          {n_mem}')
-    print(f'Arşiv konumu:              {synced_data}')
+    print(f'Kullanıcı:                   {self_username}')
+    if user_meta['conflict']:
+        print(f'  (Baskın seçim yapıldı:     {self_username})')
+    print(f'Sohbet konuşması (JSON):    {len(chat_dict)}')
+    print(f'Snap konuşması (JSON):      {len(snap_dict)}')
+    print(f'Sohbet alt sayfaları:        {n_sub_chat}')
+    print(f'Snap alt sayfaları:          {n_sub_snap}')
+    print(f'chat_media dosyası:          {n_chat_media}')
+    print(f'memories dosyası:            {n_mem}')
+    print(f'Arşiv konumu:                {synced_data}')
+
+    # ------------------------------------------------------------------
+    # 8) Senkronizasyon geçmişi + backup/index.html
+    # ------------------------------------------------------------------
+    run_meta = {
+        'timestamp': run_ts_now.strftime('%Y-%m-%d %H:%M:%S'),
+        'action': action,
+        'sources': [label for label, _ in account_sources],
+        'usernames': user_meta['usernames'],
+        'conflict': user_meta['conflict'],
+        'chosen_username': user_meta.get('chosen'),
+        'chosen_source': next((l for l, _ in account_sources
+                               if read_username(_) == user_meta.get('chosen')), None),
+        'backup_dir': backup_dir,
+        'chat_conversations': len(chat_dict),
+        'snap_conversations': len(snap_dict),
+        'chat_subpages': n_sub_chat,
+        'snap_subpages': n_sub_snap,
+        'chat_media': n_chat_media,
+        'memories': n_mem,
+    }
+    save_sync_history(synced_data, run_meta)
+    print(f'Geçmiş kaydı:                synceddata/{BACKUPS}/index.html')
     print('\nTAMAMLANDI.')
 
 

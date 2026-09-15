@@ -43,6 +43,21 @@ buna göre iki ayrı durumdan birini uygular:
 > **Özet:** `synceddata/` yoksa `olddata + newdata` birleşir; varsa
 > `newdata` yalnız başına `synceddata` üzerine eklenir.
 
+### Kullanıcı Adı Karşılaştırması
+
+Her iki kaynağın `account.json` → `Basic Information` → `Username` alanları
+otomatik olarak karşılaştırılır:
+
+- **Aynı kullanıcı adı** (veya yalnızca birinde ad var) → sorunsuz devam eder.
+- **Farklı kullanıcı adları** → araç size iki seçeneği listeler (`[1]` ve `[2]`)
+  ve hangisinin "baskın" olacağını `input()` ile sorar. Seçim yapılırana
+  kadar hatalı girdilerde tekrar sorulur.
+
+Seçilen kullanıcının `account.json` bilgileri arşivde baskın olur; aynı
+kullanıcı adı `IsSender` alanı için referans olarak kullanılır.
+
+### Araç ne yapar?
+
 Araç her çalıştırmada şunları yapar:
 
 - `json/` dosyalarını birleştirir (sohbet/snap mesajları zaman damgasına göre
@@ -55,9 +70,40 @@ Araç her çalıştırmada şunları yapar:
   `friends.html`, `story_history.html`, `account_history.html`,
   `terms_history.html`, `snapchat_ai.html`, `memories_history.html`.
 - Statik sayfaları (`index.html`, `account.html`, `bitmoji.html`, vb.)
-  olduğu gibi kopyalar.
+  olduğu gibi kopyalar. `index.html` arşivin kök dizinine, diğerleri
+  `html/` altına yazılır.
 - Medya dosyalarını (`chat_media/`, `memories/`) kopyalar.
   **Mevcut dosyalar asla üzerine yazılmaz.**
+- Her çalıştırma kaydı `synceddata/backups/_history.json` içine eklenir
+  ve `synceddata/backups/index.html` üretilir.
+
+## Modern Görüntüleyici
+
+Yeniden üretilen sayfalar, arşiv gezintisini kolaylaştıran modern bir arayüzle
+sunulur:
+
+- **Anılar galerisi** (`memories_history.html`): İndirme tablosu yerine,
+  `memories/` klasöründeki yerel dosyalara dayalı **grid galeri**. Karta
+  tıklayınca büyük görünüm açılır; modal içinde sol/sağ oklar ve klavye
+  (← → ESC) ile bir anıdan diğerine gezilebilir. Tarih, konum ve tür bilgisi
+  kart altında görünür.
+- **Anı eşleme**: Önce `mid=` içeren URL'ler ilgili dosyayla eşlenir.
+  Dışa aktarımda indirme URL'si **boş** olan anılar ise eşlenmemiş dosyalarla
+  tarih bazında eşlenir; böylece URL'siz yeni dışa aktarımlar da galeriye girer.
+- **Medya önce kopyalanır**: Sync akışında `chat_media/` ve `memories/`
+  kopyalama adımı HTML üretiminden **önce** çalışır; böylece yeni indirilen
+  anı/medya dosyaları üretilen galeri ve thumbnail'lerde her zaman görünür.
+- **Sohbet/snap medyası** (`chat_history/subpage_*.html`): `Media IDs`'i
+  `chat_media/` dosyalarıyla eşleşen mesajların thumbnail'i doğrudan kart
+  içinde gösterilir; tıklayınca o konuşmadaki diğer medyalar arasında
+  gezilebilen modal açılır.
+- **My AI** (`snapchat_ai.html`): Tablo yerine **kart görünümü**; her kayıtta
+  renkli `SNAP`/`CHAT` rozeti. SNAP kayıtlarında dosya adı + kamera simgesi
+  gösterilir (medya dosyaları Snapchat arşivine dahil edilmediği için
+  thumbnail yoktur).
+- **Ortak modern stil**: Yuvarlatılmış köşeler, gölgeler, hover/aktif
+  efektleri, sol panele renkli vurgu ve veri tablolarına şeritli satır
+  görünümü tüm yeniden üretilen sayfalara otomatik uygulanır.
 
 ## Kullanım
 
@@ -71,8 +117,10 @@ Araç her çalıştırmada şunları yapar:
    ```
 
 3. Ekrandaki özeti kontrol et (konuşma sayıları, alt sayfa sayıları, medya
-   sayıları). Çıktı `synceddata/` içinde hazırdır; `synceddata/index.html`
-   dosyasını tarayıcıda açarak arşivi gezebilirsin.
+   sayıları, seçilen kullanıcı). Çıktı `synceddata/` içinde hazırdır;
+   `synceddata/index.html` dosyasını tarayıcıda açarak arşivi gezebilirsin.
+4. Yedek geçmişini ve hangi kullanıcı bilgilerinin kullanıldığını görmek için
+   `synceddata/backups/index.html` dosyasını açabilirsin.
 
 ## Notlar
 

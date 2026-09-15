@@ -1100,6 +1100,36 @@ def merge_values(a, b):
     return a
 
 
+def _tag_records_with_source(data, src_account):
+    """Bir JSON verisindeki liste kaydı için her dict'e '_src_account' alanı ekler.
+    Zaten etiketli kayıtlara dokunmaz. Hangi hesaptan geldiğini izlemek için."""
+    if not src_account:
+        return data
+    if isinstance(data, dict):
+        out = {}
+        for k, v in data.items():
+            if isinstance(v, list):
+                out[k] = [
+                    dict(item, _src_account=src_account)
+                    if isinstance(item, dict) and '_src_account' not in item
+                    else item
+                    for item in v
+                ]
+            elif isinstance(v, dict):
+                out[k] = _tag_records_with_source(v, src_account)
+            else:
+                out[k] = v
+        return out
+    if isinstance(data, list):
+        return [
+            dict(item, _src_account=src_account)
+            if isinstance(item, dict) and '_src_account' not in item
+            else item
+            for item in data
+        ]
+    return data
+
+
 # ---------------------------------------------------------------------------
 # Sohbet / Snap (thread) JSON birleştirme
 # ---------------------------------------------------------------------------
@@ -1234,11 +1264,24 @@ def copy_file(src, dst):
 
 
 def backup_before_changes(synced_data, run_ts, meta):
-    """synceddata/json ve synceddata/html klasörlerini yedekler."""
+    """synceddata içindeki TÜM klasörleri yedekler (backups/ kendi kendini yedeklememesi için hariç).
+    json/, html/ yanı sıra chat_media/, memories/ ve ileride eklenebilecek yeni klasörler de dahil edilir."""
     bak_root = os.path.join(synced_data, BACKUPS)
     dest = os.path.join(bak_root, run_ts)
     made = []
-    for sub in (JSON_DIR, HTML_DIR):
+    # synceddata içindeki TÜM alt klasörleri tara (backups/ hariç)
+    try:
+        all_subdirs = [
+            d for d in os.listdir(synced_data)
+            if os.path.isdir(os.path.join(synced_data, d)) and d != BACKUPS
+        ]
+    except Exception:
+        all_subdirs = []
+    # Önce bilinen kritik klasörler, sonra diğerleri (sıra tutarlılık için)
+    priority = [JSON_DIR, HTML_DIR, CHAT_MEDIA_DIR, MEMORIES_DIR]
+    ordered = [d for d in priority if d in all_subdirs] + \
+              [d for d in sorted(all_subdirs) if d not in priority]
+    for sub in ordered:
         src = os.path.join(synced_data, sub)
         if os.path.isdir(src):
             copy_tree(src, os.path.join(dest, sub))
@@ -1246,6 +1289,21 @@ def backup_before_changes(synced_data, run_ts, meta):
     if made:
         # Kullanıcı bilgileri yedek içinde ayrıca saklanır
         write_json_file(os.path.join(dest, 'meta.json'), meta)
+        # Backup içindeki HTML'lerdeki Ana Menü linkini düzelt (../index.html -> ../../index.html)
+        bak_html_dir = os.path.join(dest, HTML_DIR)
+        if os.path.isdir(bak_html_dir):
+            for fname in os.listdir(bak_html_dir):
+                if fname.endswith('.html'):
+                    fpath = os.path.join(bak_html_dir, fname)
+                    try:
+                        with open(fpath, encoding='utf-8') as _f:
+                            _content = _f.read()
+                        _fixed = _content.replace('href="../index.html"', 'href="../../index.html"')
+                        if _fixed != _content:
+                            with open(fpath, 'w', encoding='utf-8') as _f:
+                                _f.write(_fixed)
+                    except Exception:
+                        pass
         print(f'   Yedek oluşturuldu: synceddata/{BACKUPS}/{run_ts} ({", ".join(made)})')
     return dest if made else None
 
@@ -1454,8 +1512,8 @@ def subpage_data(msg_list, is_snap, icons, media_rel_base='', media_dir=None):
 
 def build_media_owner_index(chat_dict, snap_dict):
     """chat/snap mesajlarındaki 'Media IDs' -> (kaynak, konuşma, tarih, gönderen,
-    Ben mi) eşlemesi kurar. Saklanan medya galerisinde her dosyanın sahibini ve
-    yönünü (Giden/Gelen) göstermek için."""
+    Ben mi, src_account) eşlemesi kurar. Saklanan medya galerisinde her dosyanın
+    sahibini, yönünü (Giden/Gelen) ve kaynak hesabını göstermek için."""
     index = {}
     for src_name, d in (('Sohbet', chat_dict), ('Snap', snap_dict)):
         if not isinstance(d, dict):
@@ -1469,10 +1527,12 @@ def build_media_owner_index(chat_dict, snap_dict):
                     mid = m.get('Media IDs') or ''
                 if not mid:
                     continue
+                src_account = m.get('_src_account', '') if isinstance(m, dict) else ''
                 index.setdefault(mid, (src_name, conv,
                                        m.get('Created') or '' if isinstance(m, dict) else '',
                                        m.get('From') or '' if isinstance(m, dict) else '',
-                                       bool(m.get('IsSender')) if isinstance(m, dict) else False))
+                                       bool(m.get('IsSender')) if isinstance(m, dict) else False,
+                                       src_account))
     return index
 
 
@@ -2059,7 +2119,26 @@ def build_tablo(html_dirs, rel, merged, extra_sections=()):
         header_cells = _header_cells(header_row)
         if is_ai:
             out_parts.append(tr_h3(h3tag))
-            out_parts.append(intro) if intro else None
+            # İngilizce intro paragrafları yerine Türkçe sabit metinler kullan
+            _AI_INTRO_TR = {
+                'My AI content': ('<p>Bu bölüm, My AI\'ye gönderdiğiniz ve aldığınız içerik bilgilerini içerir.'
+                                  ' Sildiğiniz içerikler sistemlerimizden kaldırılması 30 güne kadar sürebilir.'
+                                  ' My AI hakkında daha fazla bilgi için '
+                                  '<a href="https://help.snapchat.com/hc/sections/13532188353428-My-AI">buraya</a>'
+                                  ' bakabilirsiniz.</p>'),
+                'My AI memory': '<p>Bu bölüm, My AI\'nin hafızasında sizinle ilgili sakladığı bilgileri içerir.</p>',
+                'My AI İçeriği': '<p>Bu bölüm, My AI\'ye gönderdiğiniz ve aldığınız içerik bilgilerini içerir.</p>',
+            }
+            h3_inner = re.sub(r'<[^>]+>', '', h3tag).strip()
+            tr_intro = _AI_INTRO_TR.get(h3_inner)
+            if tr_intro:
+                out_parts.append(tr_intro)
+            elif intro and intro.strip() and not any(
+                    phrase in intro for phrase in [
+                        'This section includes information about content you have sent',
+                        'This section includes the information that My AI has stored',
+                        'Learn more']):
+                out_parts.append(intro)
             out_parts.append(_snapchat_ai_cards(recs))
             if i != last_seg:
                 end_table = seg.find('</table>')
@@ -2480,6 +2559,20 @@ def main():
     for src in json_sources:
         all_json_names.update(listdir(src))
 
+    # Her kaynak klasörünü kullanıcı adına eşle (kaynak etiketleme için)
+    def _src_username(json_src_path):
+        """Bir json/ klasöründeki account.json'dan username çıkarır."""
+        acc = read_json_file(os.path.join(json_src_path, 'account.json'))
+        if isinstance(acc, dict):
+            bi = acc.get('Basic Information')
+            if isinstance(bi, dict):
+                return bi.get('Username') or ''
+        return ''
+    src_usernames = {src: _src_username(src) for src in json_sources}
+    # Kullanıcı adları farklıysa etiketleme aktif olur
+    unique_users = set(u for u in src_usernames.values() if u)
+    do_tag = len(unique_users) > 1
+
     merged_thread = {'chat_history.json': {}, 'snap_history.json': {}}
     merged_regular = {}
 
@@ -2492,12 +2585,30 @@ def main():
             for src in json_sources:
                 data = read_json_file(os.path.join(src, fname))
                 if isinstance(data, dict):
+                    if do_tag:
+                        uname = src_usernames.get(src, '')
+                        # Her mesaj listesine _src_account ekle
+                        tagged = {}
+                        for conv, msgs in data.items():
+                            if isinstance(msgs, list):
+                                tagged[conv] = [
+                                    dict(m, _src_account=uname)
+                                    if isinstance(m, dict) and '_src_account' not in m
+                                    else m
+                                    for m in msgs
+                                ]
+                            else:
+                                tagged[conv] = msgs
+                        data = tagged
                     agg = merge_thread(agg, data)
             merged_thread[fname] = agg
             continue
         agg = {}
         for src in json_sources:
             data = read_json_file(os.path.join(src, fname))
+            if do_tag and data is not None:
+                uname = src_usernames.get(src, '')
+                data = _tag_records_with_source(data, uname)
             agg = merge_values(agg, data)
         merged_regular[fname] = agg
 
@@ -2561,11 +2672,34 @@ def main():
     #    synceddata klasörlerine kopyalanır, sonra HTML onlara göre üretilir)
     # ------------------------------------------------------------------
     print('\nMedya dosyaları kopyalanıyor (mevcutlar asla üzerine yazılmaz)...')
+    # Bilinen medya klasörleri
     for mdir in (CHAT_MEDIA_DIR, MEMORIES_DIR):
         for src in media_sources:
             s = os.path.join(src, mdir)
             if os.path.isdir(s):
                 copy_tree(s, os.path.join(synced_data, mdir), label=mdir)
+    # Snapchat ileride yeni kök medya klasörü eklerse kaybolmasın:
+    # kaynak dizinlerdeki BİLİNMEYEN klasörleri de synceddata'ya kopyala
+    _known_root_dirs = {JSON_DIR, HTML_DIR, CHAT_MEDIA_DIR, MEMORIES_DIR, BACKUPS}
+    for src_root in media_sources:
+        try:
+            for entry in os.listdir(src_root):
+                if entry in _known_root_dirs:
+                    continue
+                src_entry = os.path.join(src_root, entry)
+                if os.path.isdir(src_entry):
+                    copy_tree(src_entry, os.path.join(synced_data, entry), label=entry)
+        except Exception:
+            pass
+    # html/ içindeki varlık klasörlerini de kopyala (Cameos, MyAI ve gelecektekiler)
+    for html_src in (html_import_dirs if html_import_dirs else html_dirs):
+        try:
+            for entry in os.listdir(html_src):
+                src_asset = os.path.join(html_src, entry)
+                if os.path.isdir(src_asset):
+                    copy_tree(src_asset, os.path.join(out_html, entry), label=entry)
+        except Exception:
+            pass
 
     # ------------------------------------------------------------------
     # 5) HTML yeniden üretimi

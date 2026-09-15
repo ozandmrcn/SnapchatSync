@@ -42,6 +42,51 @@ atexit.register(_cleanup_temp_dirs)
 # ---------------------------------------------------------------------------
 # Sabitler
 # ---------------------------------------------------------------------------
+GHOST_SVG_INLINE = (
+    '<svg width="{size}" height="{size}" viewBox="0 0 500 500" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;flex-shrink:0;">'
+    '<path fill="#fff" d="M417.93,340.71c-60.61-29.34-70.27-74.64-70.7-78-.52-4.07-1.11-7.27,3.38-11.41,4.33-4,23.54-15.89,28.87-19.61,8.81-6.16,12.69-12.31,9.83-19.87-2-5.23-6.87-7.2-12-7.2a22.3,22.3,0,0,0-4.81.54c-9.68,2.1-19.08,6.95-24.52,8.26a8.56,8.56,0,0,1-2,.27c-2.9,0-4-1.29-3.72-4.78.68-10.58,2.12-31.23.45-50.52-2.29-26.54-10.85-39.69-21-51.32C316.8,101.43,294,77.2,250,77.2S183.23,101.43,178.35,107c-10.18,11.63-18.73,24.78-21,51.32-1.67,19.29-.17,39.93.45,50.52.2,3.32-.82,4.78-3.72,4.78a8.64,8.64,0,0,1-2-.27c-5.43-1.31-14.83-6.16-24.51-8.26a22.3,22.3,0,0,0-4.81-.54c-5.15,0-10,2-12,7.2-2.86,7.56,1,13.71,9.84,19.87,5.33,3.72,24.54,15.6,28.87,19.61,4.48,4.14,3.9,7.34,3.38,11.41-.43,3.41-10.1,48.71-70.7,78-3.55,1.72-9.59,5.36,1.06,11.24,16.72,9.24,27.85,8.25,36.5,13.82,7.34,4.73,3,14.93,8.34,18.61,6.56,4.53,25.95-.32,51,7.95,21,6.92,33.76,26.47,71,26.47s50.37-19.64,71-26.47c25-8.27,44.43-3.42,51-7.95,5.33-3.68,1-13.88,8.34-18.61,8.65-5.57,19.77-4.58,36.5-13.82C427.52,346.07,421.48,342.43,417.93,340.71Z"/>'
+    '<path fill="#000" d="M444.3,337.26c-2.72-7.4-7.9-11.36-13.8-14.64-1.11-.65-2.13-1.17-3-1.57-1.76-.91-3.56-1.79-5.35-2.72-18.39-9.75-32.75-22.05-42.71-36.63a83.06,83.06,0,0,1-7.33-13c-.85-2.43-.81-3.81-.2-5.07a8.25,8.25,0,0,1,2.35-2.45c3.16-2.09,6.42-4.21,8.63-5.64,3.94-2.55,7.06-4.57,9.07-6,7.55-5.28,12.83-10.89,16.13-17.16A34.17,34.17,0,0,0,409.78,204c-5-13.16-17.43-21.33-32.49-21.33a44.75,44.75,0,0,0-9.45,1c-.83.18-1.66.37-2.47.58.14-9-.06-18.5-.86-27.85-2.84-32.87-14.35-50.1-26.35-63.84A105,105,0,0,0,311.37,71C293.16,60.6,272.51,55.32,250,55.32S206.94,60.6,188.71,71a104.62,104.62,0,0,0-26.84,21.6c-12,13.74-23.51,31-26.35,63.84-.8,9.35-1,18.9-.87,27.85-.81-.21-1.63-.4-2.46-.58a44.75,44.75,0,0,0-9.45-1c-15.07,0-27.52,8.17-32.5,21.33a34.21,34.21,0,0,0,1.65,28.41c3.31,6.27,8.59,11.88,16.14,17.16,2,1.4,5.13,3.42,9.07,6,2.13,1.38,5.24,3.4,8.29,5.42a8.9,8.9,0,0,1,2.66,2.67c.64,1.31.66,2.72-.29,5.32a82.29,82.29,0,0,1-7.21,12.73c-9.74,14.25-23.68,26.33-41.48,36-9.43,5-19.23,8.34-23.37,19.59-3.12,8.49-1.08,18.15,6.85,26.29h0a39.63,39.63,0,0,0,10,7.57,108.35,108.35,0,0,0,24.47,9.79,16.16,16.16,0,0,1,4.94,2.21c2.89,2.53,2.48,6.34,6.33,11.92a27.8,27.8,0,0,0,7.24,7.36c8.08,5.58,17.16,5.93,26.78,6.3,8.69.33,18.54.71,29.79,4.42,4.66,1.54,9.5,4.52,15.11,8,13.47,8.28,31.91,19.61,62.77,19.61s49.43-11.39,63-19.7c5.57-3.42,10.38-6.37,14.91-7.87,11.25-3.72,21.1-4.09,29.79-4.42,9.62-.37,18.7-.72,26.78-6.3a27.89,27.89,0,0,0,8.24-9c2.77-4.71,2.7-8,5.3-10.3a15.32,15.32,0,0,1,4.64-2.12,108.76,108.76,0,0,0,24.8-9.88A39,39,0,0,0,437.94,363l.1-.12C445.48,354.92,447.35,345.54,444.3,337.26ZM416.87,352c-16.73,9.24-27.85,8.25-36.5,13.82-7.35,4.73-3,14.93-8.34,18.61-6.56,4.53-25.95-.32-51,7.95-20.66,6.83-33.84,26.47-71,26.47S200,399.25,179,392.33c-25-8.27-44.43-3.42-51-7.95-5.33-3.68-1-13.88-8.34-18.61C111,360.2,99.88,361.19,83.16,352c-10.65-5.88-4.61-9.52-1.06-11.24,60.6-29.34,70.27-74.64,70.7-78,.52-4.07,1.1-7.27-3.38-11.41-4.33-4-23.54-15.89-28.87-19.61-8.82-6.16-12.7-12.31-9.84-19.87,2-5.23,6.88-7.2,12-7.2a22.3,22.3,0,0,1,4.81.54c9.68,2.1,19.08,6.95,24.51,8.26a8.64,8.64,0,0,0,2,.27c2.9,0,3.92-1.46,3.72-4.78-.62-10.59-2.12-31.23-.45-50.52,2.29-26.54,10.84-39.69,21-51.32,4.88-5.59,27.81-29.82,71.66-29.82S316.8,101.43,321.68,107c10.17,11.63,18.73,24.78,21,51.32,1.67,19.29.23,39.94-.45,50.52-.23,3.49.82,4.78,3.72,4.78a8.56,8.56,0,0,0,2-.27c5.44-1.31,14.84-6.16,24.52-8.26a22.3,22.3,0,0,1,4.81-.54c5.15,0,10,2,12,7.2,2.86,7.56-1,13.71-9.83,19.87-5.33,3.72-24.54,15.6-28.87,19.61-4.49,4.14-3.9,7.34-3.38,11.41.43,3.41,10.09,48.71,70.7,78C421.48,342.43,427.52,346.07,416.87,352Z"/>'
+    '</svg>'
+)
+
+def make_top_nav(home_href='../index.html'):
+    """Tüm sayfalarda sol menü yerine ana sayfaya dönmeyi sağlayan üst bar."""
+    svg = GHOST_SVG_INLINE.format(size=24)
+    return (
+        f'<div class="top-nav">'
+        f'<a href="{home_href}" class="home-ghost-btn" title="Ana Menüye Dön">'
+        f'{svg}'
+        f'<span class="home-ghost-text">Ana Menü</span>'
+        f'</a>'
+        f'</div>'
+    )
+
+
+def clean_html_page(html, home_href='../index.html'):
+    """Sayfadaki sol paneli ve eski sol panel navigasyon betiklerini temizler,
+    üst kısma ana sayfaya dönme hayalet logosunu ekler."""
+    if not html:
+        return html
+    # Sol paneli tamamen kaldır
+    html = re.sub(r'<div class="leftpanel">.*?</ul>\s*</div>', '', html, flags=re.S)
+    if '<div class="leftpanel">' in html:
+        html = re.sub(r'<div class="leftpanel">.*?</div>', '', html, flags=re.S)
+
+    # Sol panel JS navigasyonunu temizle
+    html = re.sub(r'<script>\s*(const|var)\s+navigationItems\s*=[\s\S]*?</script>', '', html)
+
+    # Üst gezinti butonunu (Ana Menü) ekle (yoksa)
+    if 'class="top-nav"' not in html:
+        nav = make_top_nav(home_href)
+        if '<div class="rightpanel">' in html:
+            html = html.replace('<div class="rightpanel">', f'<div class="rightpanel">{nav}', 1)
+        elif '<body>' in html:
+            html = html.replace('<body>', f'<body>{nav}', 1)
+        elif '<html>' in html:
+            html = html.replace('<html>', f'<html>{nav}', 1)
+
+    return html
+
 
 BORDER_OPEN = '<div style="border: ridge; border-radius: 25px; overflow: auto;">'
 BORDER_CLOSE = '</div>'
@@ -472,6 +517,14 @@ def tr(label):
 
 MODERN_CSS = """<style>
 /* --- Modern UI Ekleri --- */
+body{width:100%!important;max-width:1300px!important;margin:24px auto!important;padding:0 24px!important;box-sizing:border-box!important}
+.leftpanel{display:none!important}
+.rightpanel{padding-left:0!important;padding-top:0!important;width:100%!important;box-sizing:border-box!important}
+.top-nav{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:16px!important;margin-bottom:24px!important;padding-bottom:14px!important;border-bottom:1px solid #e5e5e5!important}
+.home-ghost-btn{display:inline-flex!important;align-items:center!important;gap:10px!important;text-decoration:none!important;color:#111!important;font-weight:700!important;font-size:14px!important;padding:8px 18px!important;border-radius:50px!important;background:#FFFC00!important;box-shadow:0 3px 10px rgba(0,0,0,.12)!important;transition:transform .15s,box-shadow .15s!important}
+.home-ghost-btn:hover{transform:translateY(-2px)!important;box-shadow:0 6px 18px rgba(0,0,0,.22)!important}
+.ghost-nav{width:28px!important;height:28px!important;display:block!important;object-fit:contain!important}
+.home-ghost-text{font-family:'Avenir Next','Helvetica Neue',Arial,sans-serif!important;font-weight:700!important;letter-spacing:.2px!important}
 .badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;
 font-weight:600;line-height:1.4;white-space:nowrap}
 .media-card{background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.08);
@@ -532,13 +585,6 @@ border-bottom:1px solid #e0e0e0;padding:12px 15px}
 .rightpanel table td{border-bottom:1px solid #f0f0f0;padding:11px 15px;font-size:13px}
 .rightpanel table tr:last-child td{border-bottom:none}
 .rightpanel table tr:hover td{background:#fafafa}
-.leftpanel{transition:background .2s}
-.leftpanel li{transition:background .15s,border-left .15s;border-left:3px solid transparent}
-.leftpanel li:hover{background:#f0f0f0;border-left-color:#FFFC00}
-.leftpanel li.active{background:#f3f3f3;border-left-color:#0099FF;font-weight:600}
-.leftpanel .ghost{filter:drop-shadow(0 0 6px rgba(255,252,0,.35));
-transition:filter .3s}
-.leftpanel .ghost:hover{filter:drop-shadow(0 0 12px rgba(255,252,0,.6))}
 /* Modal */
 .modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;
 background:rgba(0,0,0,.88);z-index:9999;justify-content:center;align-items:center;
@@ -755,12 +801,13 @@ MODAL_HTML = ('<div id="media-modal" class="modal-overlay">'
               '<button class="strip-nav next" title="Sağa kaydır">&#8250;</button>'
               '</div></div>')
 
-PAGER_JS = """<script>
+PAGER_JS = r"""<script>
 (function(){
-var grid=document.getElementById('sm-grid');
+var grid = document.getElementById('sm-grid');
+var page1Html = grid ? grid.innerHTML : '';
 var rest;
-try{ rest=JSON.parse((document.getElementById('sm-rest')||{}).textContent||'[]'); }
-catch(e){ rest=[]; }
+try{ rest = JSON.parse((document.getElementById('sm-rest')||{}).textContent||'[]'); }
+catch(e){ rest = []; }
 var totalPages = rest.length + 1;
 var currentPage = 1;
 
@@ -778,25 +825,24 @@ function updatePager(activePage){
   });
   // Top/bottom pager span'larını güncelle
   document.querySelectorAll('.sm-pager span').forEach(function(sp){
-    sp.textContent = 'Sayfa ' + activePage + ' / ' + totalPages;
+    var match = sp.textContent.match(/\([^)]+\)/);
+    var countSuffix = match ? ' ' + match[0] : '';
+    sp.textContent = 'Sayfa ' + activePage + ' / ' + totalPages + countSuffix;
   });
 }
 
 // Sayfa yükle
 function loadPage(page){
   if(page < 1 || page > totalPages) return;
-  if(page === 1){
-    // Sayfa 1 zaten yüklü - sadece aktif buton değiştir
-    currentPage = 1;
-    updatePager(1);
-    return;
-  }
-  var idx = page - 2; // rest dizisinde 0-indexli
-  if(idx < 0 || idx >= rest.length) return;
   var grid = document.getElementById('sm-grid');
   if(!grid) return;
-  // Grid'i temizle ve yeni sayfa kartlarını ekle
-  grid.innerHTML = rest[idx].join('');
+  if(page === 1){
+    grid.innerHTML = page1Html;
+  } else {
+    var idx = page - 2; // rest dizisinde 0-indexli
+    if(idx < 0 || idx >= rest.length) return;
+    grid.innerHTML = rest[idx].join('');
+  }
   currentPage = page;
   updatePager(page);
   // Sayfa en üste scroll et (hafif)
@@ -814,6 +860,8 @@ document.addEventListener('click', function(e){
 
 // Klavye navigasyonu (sol/sağ ok)
 document.addEventListener('keydown', function(e){
+  var modal = document.getElementById('media-modal');
+  if(modal && modal.classList.contains('active')) return;
   if(e.key === 'ArrowLeft') loadPage(currentPage - 1);
   else if(e.key === 'ArrowRight') loadPage(currentPage + 1);
 });
@@ -1500,7 +1548,7 @@ def build_thread_main(html_dirs, rel, keys, sub_dir, label):
     buttons = ''.join(thread_button(key, sub_dir, label) for key in sorted(keys))
     content = (prefix + MODERN_CSS + BORDER_OPEN + buttons + BORDER_CLOSE
                + RIGHTPANEL_CLOSE + suffix)
-    return translate_chrome(content)
+    return translate_chrome(clean_html_page(content, '../index.html'))
 
 
 def build_inject_page(html_dirs, rel):
@@ -1529,7 +1577,7 @@ def build_inject_page(html_dirs, rel):
         ref = ref.replace('<head>', '<head>' + MODERN_CSS, 1)
     else:
         ref = MODERN_CSS + ref
-    return translate_chrome(ref)
+    return translate_chrome(clean_html_page(ref, '../index.html'))
 
 
 def _username_summary_section(user_meta):
@@ -1590,12 +1638,7 @@ INDEX_TILES = [
     ('terms_history.html', 'Şartlar Geçmişi', 'Hizmet şartları geçmişi', '#6D4C41'),
 ]
 
-_GHOST_SVG = (
-    '<svg viewBox="0 0 100 100" width="68" height="68" aria-hidden="true">'
-    '<g><rect x="6" y="6" width="88" height="88" rx="20" fill="#FFFC00"/>'
-    '<path d="M50 24c10 0 18 8 18 18v12c0 5-2 8-8 8l2 7-9-6-9 6 2-7c-6 0-8-3-8-8V42c0-10 8-18 18-18z" fill="#111"/>'
-    '<circle cx="43" cy="48" r="4" fill="#FFFC00"/><circle cx="57" cy="48" r="4" fill="#FFFC00"/></g></svg>'
-)
+_GHOST_IMG_TAG = GHOST_SVG_INLINE.format(size=64)
 
 
 def build_index(out_html, synced_data, chat_dict, snap_dict, self_username):
@@ -1647,7 +1690,7 @@ body{{margin:0;font-family:"Avenir Next","Helvetica Neue",Arial,sans-serif;backg
 </style></head>
 <body>
 <header class="hero"><div class="hero-inner">
-<div class="ghost-logo">{_GHOST_SVG}</div>
+<div class="ghost-logo">{_GHOST_IMG_TAG}</div>
 <div><h1>Snapchat Veri Arşivi</h1>
 <p>Tüm Snapchat verilerin tek yerden: sohbetler, snapler, anılar, medya ve daha fazlası.</p></div></div></header>
 <div class="chips">{chip_html}</div>
@@ -1688,7 +1731,8 @@ def build_subpage(html_dirs, rel, messages, is_snap, icons, fallback_h1,
     else:
         pre_body = suffix
         post_body = '</body></html>'
-    return prefix + MODERN_CSS + cards + MODAL_HTML + fab + pre_body + MODAL_JS + post_body
+    full_html = prefix + MODERN_CSS + cards + MODAL_HTML + fab + pre_body + MODAL_JS + post_body
+    return translate_chrome(clean_html_page(full_html, '../../index.html'))
 
 
 def _mem_card(r, fname, memories_rel_base):
@@ -1737,18 +1781,8 @@ def _strip_modern_css(s):
 
 
 def inject_leftmenu_nav(html, href):
-    """Sol paneldeki <ul> içine 'Saklanan Medya' bağlantısını ekler.
-    Sayfada sol panel yoksa (bağımsız sayfalar) aynen dönülür (idempotent)."""
-    if not html or 'Saklanan Medya</a>' in html:
-        return html
-    m = re.search(r'<div class="leftpanel">.*?<ul[^>]*>', html, re.S)
-    if not m:
-        return html
-    ul_end = html.find('</ul>', m.end())
-    if ul_end == -1:
-        return html
-    li = '<li><a href="' + href + '">Saklanan Medya</a></li>'
-    return html[:ul_end] + li + html[ul_end:]
+    """Sol panel kaldırıldığı için bu fonksiyon sayfayı doğrudan temizler."""
+    return clean_html_page(html, href if href.startswith('..') else '../index.html')
 
 
 def build_saved_media(html_dirs, rel, media_dir, owner_index):
@@ -1790,25 +1824,27 @@ def build_saved_media(html_dirs, rel, media_dir, owner_index):
     rest_pages = pages[1:] if len(pages) > 1 else []
     rest_json = json.dumps(rest_pages, ensure_ascii=False)
     # Pagination bar HTML (üst ve alt için ortak fonksiyon)
-    def pager_bar_html(current_page=1):
+    def pager_bar_html(bar_id, current_page=1):
         btns = []
         for p in range(1, total_pages + 1):
-            if p == current_page:
-                btns.append(f'<button class="page-btn active" aria-current="page">{p}</button>')
-            else:
-                btns.append(f'<button class="page-btn" data-page="{p}">{p}</button>')
+            active_cls = ' active' if p == current_page else ''
+            aria_curr = ' aria-current="page"' if p == current_page else ''
+            btns.append(f'<button class="page-btn{active_cls}" data-page="{p}"{aria_curr}>{p}</button>')
         btns_html = ''.join(btns)
-        return (f'<div class="sm-pager" id="sm-pager-top">'
+        return (f'<div class="sm-pager" id="{bar_id}">'
                 f'<span>Sayfa {current_page} / {total_pages} ({total} medya)</span>'
                 f'<div class="page-btns">{btns_html}</div>'
                 f'</div>')
     # İlk sayfa pager'ları (üst + alt)
-    pager_html = pager_bar_html(1) + '<div class="gallery-grid" id="sm-grid">' + first_page_html + '</div>' + pager_bar_html(1)
+    pager_html = (pager_bar_html('sm-pager-top', 1)
+                  + '<div class="gallery-grid" id="sm-grid">' + first_page_html + '</div>'
+                  + pager_bar_html('sm-pager-bottom', 1))
     gallery = (pager_html
                + '<script type="application/json" id="sm-rest">'
                + rest_json + '</script>')
-    return translate_chrome(prefix + MODERN_CSS + gallery + MODAL_HTML
-            + RIGHTPANEL_CLOSE + MODAL_JS + PAGER_JS + suffix)
+    full_html = (prefix + MODERN_CSS + gallery + MODAL_HTML
+                 + RIGHTPANEL_CLOSE + MODAL_JS + PAGER_JS + suffix)
+    return translate_chrome(clean_html_page(full_html, '../index.html'))
 
 
 def build_memories(html_dirs, rel, records, memories_rel_base='../memories',
@@ -1887,7 +1923,7 @@ def build_memories(html_dirs, rel, records, memories_rel_base='../memories',
     entries.sort(key=lambda e: e[0], reverse=True)
     gallery = '<div class="gallery-grid">' + ''.join(c for _, c in entries) + '</div>'
     content = prefix + MODERN_CSS + gallery + MODAL_HTML + RIGHTPANEL_CLOSE + MODAL_JS + tail
-    return translate_chrome(content)
+    return translate_chrome(clean_html_page(content, '../index.html'))
 
 
 def build_tablo(html_dirs, rel, merged, extra_sections=()):

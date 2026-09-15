@@ -15,13 +15,29 @@ dosyalarını TEK bir arşivde (synceddata) birleştirir. Temel kurallar:
     synceddata/backups/<zaman damgası>/ altına yedeklenir.
 """
 
+import atexit
 import html as html_mod
 import json
 import os
 import re
 import shutil
 import sys
+import tempfile
+import zipfile
 from datetime import datetime, timezone
+
+# ZIP kaynakları açılırken oluşturulan geçici klasörler; program çıkarken
+# otomatik temizlenir (neredeyse her senaryoda).
+_TEMP_DIRS = []
+
+
+def _cleanup_temp_dirs():
+    for td in _TEMP_DIRS:
+        shutil.rmtree(td, ignore_errors=True)
+    _TEMP_DIRS.clear()
+
+
+atexit.register(_cleanup_temp_dirs)
 
 # ---------------------------------------------------------------------------
 # Sabitler
@@ -85,6 +101,371 @@ BADGE_COLORS = {
     'TEXT': '#95A5A6', 'NOTE': '#2ECC71', 'STATUS': '#E67E22',
 }
 
+# Veriden gelen İngilizce bölüm/kayıt adlarını Türkçeye çevirir
+# (veri dili ne olursa olsun çıktı Türkçe kalır). Bilinmeyen adlar
+# olduğu gibi korunur.
+KEY_TR = {
+    'Basic Information': 'Temel Bilgiler',
+    'Device Information': 'Cihaz Bilgileri',
+    'Device History': 'Cihaz Geçmişi',
+    'Login History': 'Oturum Açma Geçmişi',
+    'Privacy Policy and Terms of Service Acceptance History': 'Gizlilik Politikası ve Kullanım Şartları Kabul Geçmişi',
+    'Custom Creative Tools Terms': 'Özel Yaratıcı Araçlar Şartları',
+    'Family Center': 'Aile Merkezi',
+    'Display Name Change': 'Görünen Ad Değişimi',
+    'Email Change': 'E-posta Değişimi',
+    'Mobile Number Change': 'Cep Telefonu Numarası Değişimi',
+    'Password Change': 'Şifre Değişimi',
+    'Snapchat Linked to Bitmoji': 'Snapchat Bitmoji ile Bağlandı',
+    'Two-Factor Authentication': 'İki Adımlı Doğrulama',
+    'Account deactivated / reactivated': 'Hesap Devre Dışı Bırakıldı / Yeniden Etkinleştirildi',
+    'Download My Data Reports': 'Bilgilerimi İndir Raporları',
+    'Analytics': 'Analiz',
+    'Terms of Service Acceptance History': 'Kullanım Şartları Kabul Geçmişi',
+    'Search History': 'Arama Geçmişi',
+    'Support Cases': 'Destek Talepleri',
+    'Selfies': 'Özçekimler',
+    'Keyboard Enable Full Access History (iOS only)': 'Klavye için Tam Erişim Geçmişi (yalnızca iOS)',
+    'Connected Apps': 'Bağlı Uygulamalar',
+    'My Selfie': 'Selfie\u0027m',
+    'Cameos Selfie': 'Cameo Selfie\u0027si',
+    'Cameos Stories': 'Cameo Hikayeleri',
+    'Friends': 'Arkadaşlar',
+    'Friend Requests Sent': 'Gönderilen Arkadaşlık İstekleri',
+    'Blocked Users': 'Engellenen Kullanıcılar',
+    'Deleted Friends': 'Silinen Arkadaşlar',
+    'Hidden Friend Suggestions': 'Gizlenen Arkadaş Önerileri',
+    'Ignored Snapchatters': 'Yoksayılan Snapchat Kullanıcıları',
+    'Pending Requests': 'Bekleyen İstekler',
+    'Shortcuts': 'Kısayollar',
+    'Frequent Locations': 'Sık Gidilen Konumlar',
+    'Latest Location': 'En Son Gidilen Konum',
+    'Home & Work': 'Ev ve İş',
+    'Home, School & Work': 'Ev, Okul ve İş',
+    'Daily Top Locations': 'Günlük Popüler Konumlar',
+    'Top Locations Per Six-Day Period': 'Altı Günlük Dönem Başına Popüler Konumlar',
+    'Location History': 'Konum Geçmişi',
+    'Businesses and places you may have visited': 'Ziyaret Etmiş Olabileceğin İş Yerleri ve Yerler',
+    'Actiomoji information from places you may have visited': 'Ziyaret Etmiş Olabileceğin Yerlerden Actiomoji Bilgileri',
+    'Areas you may have visited in the last two years': 'Geçtiğimiz İki Yıl İçinde Ziyaret Etmiş Olabileceğin Alanlar',
+    'Statistics': 'İstatistikler',
+    'Spotlight': 'Sahne Işığı',
+    'My AI Content': 'My AI İçeriği',
+    'My AI Memory': 'My AI Hafızası',
+    'Your Story Views': 'Hikaye Görüntülemelerin',
+    'Friend and Public Story Views': 'Arkadaş ve Genel Hikaye Görüntülemeleri',
+    'Public Users': 'Genel Kullanıcılar',
+    'Publishers': 'Yayıncılar',
+    'Stories': 'Hikayeler',
+    'Last Active Timezone': 'Son Aktif Saat Dilimi',
+    'Push Notifications': 'Anlık Bildirimler',
+    'Hidden Category Sections': 'Gizli Kategori Bölümleri',
+    'Outgoing Calls': 'Yaptığın Aramalar',
+    'Incoming Calls': 'Gelen Aramalar',
+    'Completed Calls': 'Tamamlanan Aramalar',
+    'Chat Sessions': 'Sohbet Oturumları',
+    'Game Sessions': 'Oyun Oturumları',
+    'App Profile': 'Uygulama Profili',
+    'Demographics': 'Demografik Bilgiler',
+    'Subscriptions': 'Abonelikler',
+    'Engagement': 'Etkileşim',
+    'Discover Channels Viewed': 'İzlenen Keşfet Kanalları',
+    'Breakdown of Time Spent on App': 'Uygulamada Geçirilen Zamanın Dökümü',
+    'Ads You Interacted With': 'Etkileşimde Bulunduğun Reklamlar',
+    'Interest Categories': 'İlgi Kategorileri',
+    'Content Categories': 'İçerik Kategorileri',
+    'Geographic Information': 'Coğrafi Bilgiler',
+    'Interactions': 'Etkileşimler',
+    'Off-Platform Sharing': 'Platform Dışı Paylaşım',
+    'Mobile Ad Id': 'Mobil Reklam Kimliği',
+    'Email Used to Join': 'Katılmak için Kullanılan E-posta',
+    'Snap Map Places History': 'Snap Haritasındaki Yerler Geçmişi',
+    # --- Tablo başlıkları (th) ve h3 bölüm başlıkları için ek çeviriler ---
+    'Username': 'Kullanıcı Adı',
+    'Display name': 'Görünen Ad',
+    'Display Name': 'Görünen Ad',
+    'Creation timestamp': 'Oluşturulma Zamanı',
+    'Creation Timestamp': 'Oluşturulma Zamanı',
+    'Last modified timestamp': 'Son Değiştirilme Zamanı',
+    'Last Modified Timestamp': 'Son Değiştirilme Zamanı',
+    'Source': 'Kaynak',
+    'Country': 'Ülke',
+    'Region': 'Bölge',
+    'City': 'Şehir',
+    'Town/city': 'İlçe/Şehir',
+    'Place Name': 'Yer Adı',
+    'Date': 'Tarih',
+    'Time': 'Saat',
+    'Timestamp': 'Zaman Damgası',
+    'Date & Time': 'Tarih ve Saat',
+    'Date and time': 'Tarih ve Saat',
+    'Creation date': 'Oluşturulma Tarihi',
+    'Creation Date': 'Oluşturulma Tarihi',
+    'Created': 'Oluşturuldu',
+    'Length (sec)': 'Süre (sn)',
+    'Media type': 'Medya Türü',
+    'Media Type': 'Medya Türü',
+    'Type': 'Tür',
+    'Status': 'Durum',
+    'Network': 'Ağ',
+    'Device': 'Cihaz',
+    'Device Type': 'Cihaz Türü',
+    'OS Type': 'İşletim Sistemi Türü',
+    'OS Version': 'İşletim Sistemi Sürümü',
+    'Make': 'Marka',
+    'Model': 'Model',
+    'Model ID': 'Model Kimliği',
+    'Model Name': 'Model Adı',
+    'Android version': 'Android Sürümü',
+    'Android Version': 'Android Sürümü',
+    'Email': 'E-posta',
+    'Email address': 'E-posta Adresi',
+    'Email Address': 'E-posta Adresi',
+    'Phone Number': 'Telefon Numarası',
+    'Phone number': 'Telefon Numarası',
+    'Mobile Number': 'Cep Telefonu Numarası',
+    'IP': 'IP',
+    'Latitude': 'Enlem',
+    'Longitude': 'Boylam',
+    'View': 'Görüntüleme',
+    'View date': 'Görüntüleme Tarihi',
+    'Username:': 'Kullanıcı Adı',
+    'Display name:': 'Görünen Ad',
+    'Creation timestamp:': 'Oluşturulma Zamanı',
+    'Last modified timestamp:': 'Son Değiştirilme Zamanı',
+    'Source:': 'Kaynak',
+    'Country:': 'Ülke',
+    'Region:': 'Bölge',
+    'City:': 'Şehir',
+    'Postcode:': 'Posta Kodu',
+    'People in Chat': 'Sohbetteki Kişiler',
+    'Snapscore': 'Snap Puanı',
+    'Share Count': 'Paylaşım Sayısı',
+    'Share destination': 'Paylaşım Hedefi',
+    'Shared URL': 'Paylaşılan URL',
+    'App Open Count': 'Uygulama Açma Sayısı',
+    'Total Friends': 'Toplam Arkadaş',
+    'Advertiser name': 'Reklam Veren Adı',
+    'Channel Name': 'Kanal Adı',
+    'Content': 'İçerik',
+    'Event': 'Olay',
+    'Breakdown of Time Spent on App': 'Uygulamada Geçirilen Zamanın Dökümü',
+    'Interest Categories': 'İlgi Kategorileri',
+    'Content Categories': 'İçerik Kategorileri',
+    'Geographic Information': 'Coğrafi Bilgiler',
+    'Demographics': 'Demografik Bilgiler',
+    'Interactions': 'Etkileşimler',
+    'Engagement': 'Etkileşim',
+    'Off-Platform Sharing': 'Platform Dışı Paylaşım',
+    'Mobile Ad Id': 'Mobil Reklam Kimliği',
+    'Mobile Ad ID': 'Mobil Reklam Kimliği',
+    'Email Used to Join': 'Katılmak için Kullanılan E-posta',
+    'Snap Map Places History': 'Snap Haritasındaki Yerler Geçmişi',
+    'Account Creation Date:': 'Hesap Oluşturma Tarihi',
+    'Account Creation User Agent:': 'Hesap Oluşturma Kullanıcı Ajanı',
+    'Advertiser name': 'Reklam Veren Adı',
+    'App Open Count:': 'Uygulama Açma Sayısı',
+    'Avatar Gender:': 'Avatar Cinsiyeti',
+    'Cameos body selected:': 'Cameos Gövde Seçimi',
+    'Cameos selfie:': 'Cameos Selfie',
+    'Channel Name': 'Kanal Adı',
+    'Cohort Age:': 'Kohort Yaşı',
+    'Connection Type:': 'Bağlantı Türü',
+    'Content': 'İçerik',
+    'Country:': 'Ülke',
+    'Country Name': 'Ülke Adı',
+    'Created': 'Oluşturuldu',
+    'Creation Date:': 'Oluşturulma Tarihi',
+    'Creation date': 'Oluşturulma Tarihi',
+    'Declared Home:': 'Beyan Edilen Ev',
+    'Declared Work:': 'Beyan Edilen İş',
+    'Device': 'Cihaz',
+    'Device Type': 'Cihaz Türü',
+    'Email': 'E-posta',
+    'Email:': 'E-posta',
+    'Email address': 'E-posta Adresi',
+    'Event': 'Olay',
+    'Everyone': 'Herkes',
+    'First Name:': 'Ad',
+    'Hairstyle:': 'Saç Stili',
+    'Inferred Home:': 'Tahmini Ev',
+    'Inferred Work:': 'Tahmini İş',
+    'Kabul Tarihi': 'Kabul Tarihi',
+    'Kaynak': 'Kaynak',
+    'Konum': 'Konum',
+    'Kullanıcı Adı': 'Kullanıcı Adı',
+    'Language:': 'Dil',
+    'Last Active:': 'Son Aktif',
+    'Last Name:': 'Soyad',
+    'Latitude, Longitude': 'Enlem, Boylam',
+    'Make': 'Marka',
+    'Make:': 'Marka',
+    'Media type': 'Medya Türü',
+    'Model': 'Model',
+    'Model ID:': 'Model Kimliği',
+    'Model Name:': 'Model Adı',
+    'Mobile Number': 'Cep Telefonu Numarası',
+    'Mobile Number:': 'Cep Telefonu Numarası',
+    'Nobody': 'Kimse',
+    'Number of Spotlight videos watched in the past month:': 'Geçen Ay İzlenen Spotlight Videoları Sayısı',
+    'OS Type:': 'İşletim Sistemi Türü',
+    'OS Version:': 'İşletim Sistemi Sürümü',
+    'Occurrences': 'Olay Sayısı',
+    'Outfit Save Count:': 'Kıyafet Kaydetme Sayısı',
+    'Paylaşım Türü': 'Paylaşım Türü',
+    'Phone Number': 'Telefon Numarası',
+    'Phone Number:': 'Telefon Numarası',
+    'Place Name': 'Yer Adı',
+    'Postcode': 'Posta Kodu',
+    'Postcode:': 'Posta Kodu',
+    'Registration IP:': 'Kayıt IP',
+    'Result': 'Sonuç',
+    'See my Cameos selfie in ads:': 'Reklamlarda Cameos Selfie\'mı Göster',
+    'Share Count:': 'Paylaşım Sayısı',
+    'Share destination': 'Paylaşım Hedefi',
+    'Shared URL': 'Paylaşılan URL',
+    'Shortcut name': 'Kısayol Adı',
+    'Snapscore': 'Snap Puanı',
+    'Snapscore:': 'Snap Puanı',
+    'Start Time': 'Başlangıç Zamanı',
+    'Status': 'Durum',
+    'Story date': 'Hikaye Tarihi',
+    'Story replies': 'Hikaye Yanıtları',
+    'Story views': 'Hikaye Görüntülemeleri',
+    'Sürüm': 'Sürüm',
+    'The Number of Accounts You Follow:': 'Takip Ettiğin Hesap Sayısı',
+    'Time': 'Saat',
+    'Timestamp': 'Zaman Damgası',
+    'Town/city': 'İlçe/Şehir',
+    'TR': 'TR',
+    'Tarih': 'Tarih',
+    'Tarih ve saat (saatlik)': 'Tarih ve Saat (saatlik)',
+    'Top content hashtags on Spotlight you interacted with:': 'Etkileşimde Bulunduğun Spotlight En Popüler Hashtagler',
+    'Type': 'Tür',
+    'Update date:': 'Güncelleme Tarihi',
+    'Use my Cameos selfie:': 'Cameos Selfie\'mı Kullan',
+    'Username': 'Kullanıcı Adı',
+    'Username:': 'Kullanıcı Adı',
+    'View': 'Görüntüleme',
+    'View date': 'Görüntüleme Tarihi',
+    'WIFI, CELL': 'WIFI, HÜCRE',
+    'Yer': 'Yer',
+    'Yer Konumu': 'Yer Konumu',
+    'Your Total Friends:': 'Toplam Arkadaş Sayın',
+    'en': 'en',
+    'lat 37.189 ± 0 meters, long 40.595 ± 0 meters': 'lat 37.189 ± 0 m, long 40.595 ± 0 m',
+    'lat 37.189 ± 4.18 meters, long 40.595 ± 4.18 meters': 'lat 37.189 ± 4.18 m, long 40.595 ± 4.18 m',
+    'male': 'erkek',
+    'not selected': 'seçilmedi',
+    'ozandmrcn47': 'ozandmrcn47',
+    # --- h3 bölüm başlıkları ---
+    'Ads you interacted with': 'Etkileşimde Bulunduğun Reklamlar',
+    'Analytics': 'Analiz',
+    'App profile': 'Uygulama Profili',
+    'Breakdown of time spent on app': 'Uygulamada Geçirilen Zamanın Dökümü',
+    'Cameos Stories': 'Cameo Hikayeleri',
+    'Cameos selfie': 'Cameos Selfie',
+    'Content categories': 'İçerik Kategorileri',
+    'Device history': 'Cihaz Geçmişi',
+    'Device information': 'Cihaz Bilgileri',
+    'Discover channels viewed': 'İzlenen Keşfet Kanalları',
+    'Display name change': 'Görünen Ad Değişimi',
+    'Download My Data reports': 'Bilgilerimi İndir Raporları',
+    'Frequent locations': 'Sık Gidilen Konumlar',
+    'Friend and Public Story views': 'Arkadaş ve Genel Hikaye Görüntülemeleri',
+    'Friend requests sent': 'Gönderilen Arkadaşlık İstekleri',
+    'Frequent locations': 'Sık Gidilen Konumlar',
+    'Hidden friend suggestions': 'Gizlenen Arkadaş Önerileri',
+    'Home & Work': 'Ev ve İş',
+    'Home & work': 'Ev ve İş',
+    'How can I control my information?': 'Bilgilerimi Nasıl Kontrol Edebilirim?',
+    'How is my information shared?': 'Bilgilerim Nasıl Paylaşıldı?',
+    'I have another privacy question.': 'Başka Bir Gizlilik Sorum Var.',
+    'Incoming calls': 'Gelen Aramalar',
+    'Interest categories': 'İlgi Kategorileri',
+    'Last active timezone': 'Son Aktif Saat Dilimi',
+    'Location history': 'Konum Geçmişi',
+    'Login history': 'Oturum Açma Geçmişi',
+    'Mobile ad ID': 'Mobil Reklam Kimliği',
+    'My AI Hafızası': 'My AI Hafızası',
+    'My AI content': 'My AI İçeriği',
+    'My AI İçeriği': 'My AI İçeriği',
+    'Off-platform sharing': 'Platform Dışı Paylaşım',
+    'Outgoing calls': 'Yaptığın Aramalar',
+    'Push notifications': 'Anlık Bildirimler',
+    'Selfie\'m': 'Selfie\'m',
+    'Selfie\'m': 'Selfie\'m',
+    'Snap Haritası\'ndaki Yerler Geçmişi': 'Snap Haritasındaki Yerler Geçmişi',
+    'Spotlight': 'Sahne Işığı',
+    'Statistics': 'İstatistikler',
+    'What categories and/or specific pieces of personal information has Snap collected about me?': 'Snap Hangi Kategorilerde ve/veya Belirli Kişisel Bilgileri Benim Hakkımda Topladı?',
+    'What if I think some information is missing?': 'Bazı Bilgilerin Eksik Olduğunu Düşünürsem Ne Olur?',
+    'What information is available in "Download My Data"?:': '"Bilgilerimi İndir"de Hangi Bilgiler Mevcut?',
+    'What other information can I access?': 'Hangi Diğer Bilgilere Erişebilirim?',
+    'Your Story views': 'Hikaye Görüntülemelerin',
+    # --- Sol menü ve h1 başlıkları ---
+    'Frequently Asked Questions': 'Sık Sorulan Sorular',
+    'Login history and account information': 'Oturum Açma Geçmişi ve Hesap Bilgileri',
+    'Snap history metadata': 'Snap Geçmişi Meta Verisi',
+    'Chat history metadata': 'Sohbet Geçmişi Meta Verisi',
+    'My AI': 'My AI',
+    'User profile': 'Kullanıcı Profili',
+    'Statistics & ranking': 'İstatistikler ve Sıralama',
+    'Statistics & ranking': 'İstatistikler ve Sıralama',
+    'Story history': 'Hikaye Geçmişi',
+    'Account history': 'Hesap Geçmişi',
+    'Location': 'Konum',
+    'Subscriptions': 'Abonelikler',
+    'In-app surveys': 'Uygulama İçi Anketler',
+    'Talk history': 'Konuşma Geçmişi',
+    'My Selfie & Cameos': 'Selfie\'m ve Cameolar',
+    'My Selfie & Cameos': 'Selfie\'m ve Cameolar',
+    'Communities': 'Topluluklar',
+    # --- h1 başlıkları ---
+    'Chat history metadata': 'Sohbet Geçmişi Meta Verisi',
+    'Snap history metadata': 'Snap Geçmişi Meta Verisi',
+    'Login history and account information': 'Oturum Açma Geçmişi ve Hesap Bilgileri',
+    'Account history': 'Hesap Geçmişi',
+    'Bitmoji': 'Bitmoji',
+    'My Selfie & Cameos': 'Selfie\'m ve Cameolar',
+    'My Selfie & Cameos': 'Selfie\'m ve Cameolar',
+    'Frequently Asked Questions': 'Sık Sorulan Sorular',
+    'Communities': 'Topluluklar',
+    'In-app surveys': 'Uygulama İçi Anketler',
+    'Location': 'Konum',
+    'Statistics & ranking': 'İstatistikler ve Sıralama',
+    'Statistics & ranking': 'İstatistikler ve Sıralama',
+    'Story history': 'Hikaye Geçmişi',
+    'Subscriptions': 'Abonelikler',
+    'Talk history': 'Konuşma Geçmişi',
+    'User profile': 'Kullanıcı Profili',
+    # --- Giriş paragrafları (chat_history.html, snap_history.html) ---
+    'This section includes information about Chats you have sent and received, organised by conversation.': 'Bu bölüm, gönderdiğiniz ve aldığınız Sohbetleri konuşma bazında düzenleyerek bilgiler içerir.',
+    'If you saved a Chat in a group or individual chat conversation, you will see a "Saved" icon and the contents of the chat when you click into a particular conversation history.': 'Bir grup veya bireysel sohbet konuşmasında bir Sohbeti kaydettiyseniz, belirli bir konuşma geçmişine tıkladığınızda "Kaydedildi" simgesini ve sohbetin içeriğini görürsünüz.',
+    'If the chat was not saved, you will see metadata information, including the person or group you were chatting with and the timestamps of messages sent and received.': 'Sohbet kaydedilmemişse, sohbet ettiğiniz kişi veya grup ile gönderilen/alınan mesajların zaman damgaları dahil meta veri bilgilerini görürsünüz.',
+    'Group chats will be listed by the name you have given to the group chat, or if there is no name, they will be named with the first three participants in the group chat.': 'Grup sohbetleri, grup sohbete verdiğiniz ada göre listelenir; isim yoksa grup sohbetteki ilk üç katılımcıyla adlandırılır.',
+    'This section includes metadata information about Snaps you have recently sent and received, including the timestamp when it was sent or received and the type of media shared (video, image, media, etc.), which is represented by an icon.': 'Bu bölüm, son gönderdiğiniz ve aldığınız Snap\'lerin meta veri bilgilerini içerir; gönderilme/alma zaman damgası ve paylaşılan medya türü (video, resim, medya vb.) bir simgeyle gösterilir.',
+    'If you have saved a Snap in Chat, it will be available in the Chat media folder of your data download, if you elected to include your Memories and other saved med': 'Sohbet\'te bir Snap kaydettiyseniz, Anılar ve diğer kaydedilmiş medyaları dahil etmeyi seçtiyseniz, veri indirmenizin Sohbet medya klasöründe mevcut olacaktır.',
+}
+
+def tr(label):
+    """Bölüm/kayıt adını Türkçeye çevirir (bilinmeyenler aynen kalır).
+    Case-insensitive arama yapar; bilinen son ekleri (:** ` : ;) temizler."""
+    if not label:
+        return label
+    key = label.strip()
+    for suf in ('**', '`', ':', ';'):
+        if key.endswith(suf):
+            key = key[:-len(suf)].strip()
+    # Önce birebir, sonra case-insensitive ara
+    if key in KEY_TR:
+        return KEY_TR[key]
+    low = key.lower()
+    for k, v in KEY_TR.items():
+        if k.lower() == low:
+            return v
+    return label
+
 # ---------------------------------------------------------------------------
 # Modern UI — Paylaşılan CSS ve Modal JS
 # ---------------------------------------------------------------------------
@@ -107,6 +488,26 @@ align-items:center;justify-content:center}
 .media-card .meta .loc{color:#888;font-size:11px;margin-top:2px}
 .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
 gap:16px;padding:12px 0}
+/* Saklanan Medya sayfalayıcı çubuğu */
+.sm-pager{display:flex;align-items:center;gap:14px;margin:4px 0 6px;flex-wrap:wrap}
+.sm-pager span{font-size:13px;color:#666;font-weight:600}
+.sm-pager button{border:none;cursor:pointer;background:#FFFC00;color:#111;font-weight:700;
+font-size:13px;padding:10px 18px;border-radius:50px;box-shadow:0 4px 14px rgba(0,0,0,.18);
+transition:transform .15s,box-shadow .15s}
+.sm-pager button:hover{transform:translateY(-1px);box-shadow:0 7px 18px rgba(0,0,0,.28)}
+.sm-pager button:disabled{opacity:.45;cursor:default;transform:none}
+.sm-pager .sm-progress{height:8px;flex:1;min-width:120px;max-width:320px;border-radius:4px;
+background:#e8e8e8;overflow:hidden}
+.sm-pager .sm-progress i{display:block;height:100%;width:0%;background:#0099FF;border-radius:4px;
+transition:width .2s}
+/* Sayfa numaralı pagination butonları */
+.sm-pager .page-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.sm-pager .page-btn{border:none;cursor:pointer;background:#fff;color:#333;font-weight:600;
+font-size:13px;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+box-shadow:0 2px 6px rgba(0,0,0,.12);transition:all .15s}
+.sm-pager .page-btn:hover{background:#FFFC00;color:#111;transform:translateY(-2px);box-shadow:0 4px 12px rgba(255,252,0,.4)}
+.sm-pager .page-btn.active{background:#FFFC00;color:#111;box-shadow:0 0 0 2px #111, 0 4px 12px rgba(255,252,0,.4);font-weight:800}
+.sm-pager .page-btn:focus{outline:none;box-shadow:0 0 0 3px rgba(0,153,255,.5)}
 .msg-card{background:#f2f2f2;border-radius:10px;padding:10px 12px;margin-bottom:8px;
 box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .msg-card .msg-header{display:flex;justify-content:space-between;align-items:center}
@@ -156,18 +557,135 @@ user-select:none;opacity:.7;transition:opacity .15s}
 .modal-nav:hover{opacity:1}
 .modal-nav.prev{left:8px}
 .modal-nav.next{right:8px}
+/* Modal alt gezinme şeridi */
+.strip-wrap{display:flex;align-items:center;gap:8px;max-width:92vw;margin-top:10px}
+.modal-strip{display:flex;gap:8px;flex:1;min-width:0;padding:8px 12px;
+overflow-x:auto;background:rgba(255,255,255,.07);border-radius:10px;
+scrollbar-width:thin;align-items:center}
+.modal-strip::-webkit-scrollbar{height:8px}
+.modal-strip::-webkit-scrollbar-thumb{background:rgba(255,255,255,.35);border-radius:4px}
+.modal-strip::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.55)}
+.modal-strip::-webkit-scrollbar-track{background:rgba(255,255,255,.08);border-radius:4px}
+.strip-nav{flex:none;width:38px;height:38px;border-radius:50%;border:none;cursor:pointer;
+background:rgba(255,255,255,.14);color:#fff;font-size:22px;line-height:1;
+display:flex;align-items:center;justify-content:center;padding:0;
+transition:background .15s,opacity .15s;user-select:none}
+.strip-nav:hover{background:rgba(255,255,255,.3)}
+.strip-nav:disabled{opacity:.25;cursor:default}
+.strip-item{width:56px;height:56px;flex:none;border-radius:8px;overflow:hidden;
+cursor:pointer;border:2px solid transparent;opacity:.75;transition:opacity .15s;
+background:#111;position:relative}
+.strip-item:hover{opacity:1}
+.strip-item.active{border-color:#FFFC00;opacity:1}
+.strip-item img{width:100%;height:100%;object-fit:cover;display:block}
+.strip-item .strip-play{position:absolute;inset:0;display:flex;align-items:center;
+justify-content:center;color:#FFFC00;font-size:18px;font-weight:700;
+text-shadow:0 0 6px rgba(0,0,0,.9)}
+/* Sohbet listesi butonları — kart görünümü */
+.thread-list{border-bottom:0.5px solid #eee;border-radius:10px;overflow:hidden;
+margin:2px 0;background:#fff}
+.thread-list:hover{background:#fafafa}
+.single_chat{background:transparent;font-size:14px;font-weight:500;color:#222;
+letter-spacing:.1px;transition:background .15s}
+.single_chat:hover{background:#f6f6f6!important}
+/* Alt sayfalarda 'Medya' düğmesi (FAB) */
+.media-fab{position:fixed;right:22px;bottom:22px;z-index:5000;border:none;cursor:pointer;
+background:#FFFC00;color:#111;font-weight:700;font-size:14px;padding:13px 20px;
+border-radius:50px;box-shadow:0 6px 20px rgba(0,0,0,.35);display:flex;
+align-items:center;gap:8px;transition:transform .15s,box-shadow .15s}
+.media-fab:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(0,0,0,.45)}
+.media-fab .fab-dot{width:10px;height:10px;border-radius:50%;background:#111;display:inline-block}
 </style>"""
 
 MODAL_JS = """<script>
 (function(){
 var overlay=document.getElementById('media-modal');
 if(!overlay)return;
+var STRIP_MAX=64;
 var content=overlay.querySelector('.modal-content');
 var caption=overlay.querySelector('.modal-caption');
-var items=Array.from(document.querySelectorAll('[data-modal-src]'));
+var strip=overlay.querySelector('.modal-strip');
+var stripPrev=document.querySelector('.strip-nav.prev');
+var stripNext=document.querySelector('.strip-nav.next');
+var items=[];
 var idx=0;
+var thumbCache={};
+function refreshItems(){
+  items=Array.from(document.querySelectorAll('[data-modal-src]'));
+}
+function updStripNav(){
+  if(!strip)return;
+  if(stripPrev)stripPrev.disabled=strip.scrollLeft<=2;
+  if(stripNext)stripNext.disabled=strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-2;
+}
+function makeVideoThumb(src,imgEl,pbEl){
+  if(thumbCache[src]){
+    imgEl.src=thumbCache[src];imgEl.style.display='block';
+    if(pbEl)pbEl.style.display='none';
+    return;
+  }
+  var v=document.createElement('video');
+  v.muted=true;v.preload='metadata';v.playsInline=true;
+  v.style.display='none';
+  document.body.appendChild(v);
+  function draw(){
+    try{
+      var c=document.createElement('canvas');
+      c.width=112;c.height=112;
+      c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+      var data=c.toDataURL('image/jpeg',0.55);
+      thumbCache[src]=data;
+      imgEl.src=data;imgEl.style.display='block';
+      if(pbEl)pbEl.style.display='none';
+    }catch(e){}
+    try{v.remove();}catch(e){}
+  }
+  v.addEventListener('loadeddata',function(){
+    try{v.currentTime=Math.min(0.1,(v.duration||2)/2);}catch(e){}
+    v.addEventListener('seeked',draw,{once:true});
+    try{v.play().then(function(){v.pause();}).catch(function(){});}catch(e){}
+  },{once:true});
+  v.addEventListener('error',function(){try{v.remove();}catch(e){}},{once:true});
+  v.src=src;
+  v.load();
+}
+function renderStrip(){
+  if(!strip)return;
+  strip.innerHTML='';
+  // Performans için tüm öğeler değil, yalnızca aktif civarı bir pencere
+  var half=Math.floor(STRIP_MAX/2);
+  var from=Math.max(0,idx-half);
+  var to=Math.min(items.length,from+STRIP_MAX);
+  for(var j=from;j<to;j++){
+    (function(j){
+      var t=document.createElement('div');
+      var el=items[j];
+      var isVid=(el.getAttribute('data-modal-type')||'image')==='video';
+      t.className='strip-item'+(j===idx?' active':'');
+      var im=document.createElement('img');
+      im.src=el.getAttribute('data-modal-src');
+      im.loading='lazy';im.alt='';
+      t.appendChild(im);
+      if(isVid){
+        im.style.display='none';
+        var pb=document.createElement('span');
+        pb.className='strip-play';pb.textContent='\\u25B6';
+        t.appendChild(pb);
+        makeVideoThumb(el.getAttribute('data-modal-src'),im,pb);
+      }
+      t.addEventListener('click',function(){show(j);});
+      strip.appendChild(t);
+    })(j);
+  }
+  var act=strip.querySelector('.active');
+  if(act&&act.scrollIntoView){act.scrollIntoView({inline:'center',block:'nearest'});}
+  updStripNav();
+}
 function show(i){
-  if(i<0||i>=items.length)return;
+  refreshItems();
+  if(!items.length)return;
+  if(i<0)i=items.length-1;
+  if(i>=items.length)i=0;
   idx=i;
   var el=items[i];
   var src=el.getAttribute('data-modal-src');
@@ -184,24 +702,44 @@ function show(i){
   }
   caption.textContent=cap;
   overlay.classList.add('active');
+  renderStrip();
 }
-items.forEach(function(el,i){
-  el.addEventListener('click',function(){show(i);});
+// Sonradan sayfalanarak eklenen kartlar da dahil HER kart için tek sefer
+// bağlanan delegasyon (performanslı).
+document.addEventListener('click',function(e){
+  var el=e.target&&e.target.closest?e.target.closest('[data-modal-src]'):null;
+  if(!el)return;
+  var all=document.querySelectorAll('[data-modal-src]');
+  for(var i=0;i<all.length;i++){
+    if(all[i]===el){show(i);return;}
+  }
 });
-document.querySelector('.modal-close').addEventListener('click',function(){
-  overlay.classList.remove('active');content.innerHTML='';
-});
+function closeModal(){
+  overlay.classList.remove('active');
+  content.innerHTML='';
+  if(strip)strip.innerHTML='';
+}
+document.querySelector('.modal-close').addEventListener('click',closeModal);
 document.querySelector('.modal-nav.prev').addEventListener('click',function(){show(idx-1);});
 document.querySelector('.modal-nav.next').addEventListener('click',function(){show(idx+1);});
+if(stripPrev)stripPrev.addEventListener('click',function(){
+  if(strip)strip.scrollBy({left:-320,behavior:'smooth'});
+});
+if(stripNext)stripNext.addEventListener('click',function(){
+  if(strip)strip.scrollBy({left:320,behavior:'smooth'});
+});
+if(strip)strip.addEventListener('scroll',updStripNav,{passive:true});
+window.openMediaModal=function(){ refreshItems(); if(items.length)show(0); };
 document.addEventListener('keydown',function(e){
   if(!overlay.classList.contains('active'))return;
-  if(e.key==='Escape'){overlay.classList.remove('active');content.innerHTML='';}
+  if(e.key==='Escape'){closeModal();}
   if(e.key==='ArrowLeft')show(idx-1);
   if(e.key==='ArrowRight')show(idx+1);
 });
 overlay.addEventListener('click',function(e){
-  if(e.target===overlay){overlay.classList.remove('active');content.innerHTML='';}
+  if(e.target===overlay){closeModal();}
 });
+refreshItems();
 })();
 </script>"""
 
@@ -210,7 +748,80 @@ MODAL_HTML = ('<div id="media-modal" class="modal-overlay">'
               '<button class="modal-nav prev">&#8249;</button>'
               '<button class="modal-nav next">&#8250;</button>'
               '<div class="modal-content"></div>'
-              '<div class="modal-caption"></div></div>')
+              '<div class="modal-caption"></div>'
+              '<div class="strip-wrap">'
+              '<button class="strip-nav prev" title="Sola kaydır">&#8249;</button>'
+              '<div class="modal-strip"></div>'
+              '<button class="strip-nav next" title="Sağa kaydır">&#8250;</button>'
+              '</div></div>')
+
+PAGER_JS = """<script>
+(function(){
+var grid=document.getElementById('sm-grid');
+var rest;
+try{ rest=JSON.parse((document.getElementById('sm-rest')||{}).textContent||'[]'); }
+catch(e){ rest=[]; }
+var totalPages = rest.length + 1;
+var currentPage = 1;
+
+// Sayfa numarası butonlarını güncelle
+function updatePager(activePage){
+  document.querySelectorAll('.page-btn').forEach(function(btn){
+    var page = parseInt(btn.getAttribute('data-page'), 10);
+    if(page === activePage){
+      btn.classList.add('active');
+      btn.setAttribute('aria-current', 'page');
+    }else{
+      btn.classList.remove('active');
+      btn.removeAttribute('aria-current');
+    }
+  });
+  // Top/bottom pager span'larını güncelle
+  document.querySelectorAll('.sm-pager span').forEach(function(sp){
+    sp.textContent = 'Sayfa ' + activePage + ' / ' + totalPages;
+  });
+}
+
+// Sayfa yükle
+function loadPage(page){
+  if(page < 1 || page > totalPages) return;
+  if(page === 1){
+    // Sayfa 1 zaten yüklü - sadece aktif buton değiştir
+    currentPage = 1;
+    updatePager(1);
+    return;
+  }
+  var idx = page - 2; // rest dizisinde 0-indexli
+  if(idx < 0 || idx >= rest.length) return;
+  var grid = document.getElementById('sm-grid');
+  if(!grid) return;
+  // Grid'i temizle ve yeni sayfa kartlarını ekle
+  grid.innerHTML = rest[idx].join('');
+  currentPage = page;
+  updatePager(page);
+  // Sayfa en üste scroll et (hafif)
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+// Sayfa butonlarına tıklama delegasyonu
+document.addEventListener('click', function(e){
+  var btn = e.target.closest('.page-btn');
+  if(btn){
+    var page = parseInt(btn.getAttribute('data-page'), 10);
+    if(page) loadPage(page);
+  }
+});
+
+// Klavye navigasyonu (sol/sağ ok)
+document.addEventListener('keydown', function(e){
+  if(e.key === 'ArrowLeft') loadPage(currentPage - 1);
+  else if(e.key === 'ArrowRight') loadPage(currentPage + 1);
+});
+
+// İlk yüklemede pager'ı ayarla
+updatePager(1);
+})();
+</script>"""
 
 # Kaynak arşivlerdeki ana klasör adları
 JSON_DIR = 'json'
@@ -224,12 +835,15 @@ REGEN_TABLO = ['friends.html', 'story_history.html', 'account_history.html',
 REGEN_MEMORIES = 'memories_history.html'
 REGEN_THREAD_MAIN = ['chat_history.html', 'snap_history.html']
 REGEN_THREAD_SUB = ['chat_history', 'snap_history']
-
-# Olduğu gibi kopyalanacak (statik) sayfalar
-COPY_PAGES = ['index.html', 'faq.html', 'account.html', 'user_profile.html',
-              'location_history.html', 'ranking.html', 'bitmoji.html',
-              'subscriptions.html', 'cameos_metadata.html',
-              'talk_history.html', 'in_app_surveys.html']
+# build_tablo ile yeniden üretilen ek sayfalar (h3 + tablo yapısına uygun)
+REGEN_MISC = ['account.html', 'user_profile.html', 'ranking.html',
+              'location_history.html', 'subscriptions.html',
+              'cameos_metadata.html', 'bitmoji.html',
+              'snap_map_places_history.html', 'in_app_reports.html',
+              'talk_history.html']
+# Tablosuz/h3'süz sayfalar: en yeni kaynaktan kopyalanır + MODERN_CSS eklenir
+REGEN_INJECT = ['faq.html', 'in_app_surveys.html',
+                'feature_emails.html', 'search_history.html']
 
 # Ana klasör adları
 OLDDATA = 'olddata'
@@ -790,13 +1404,93 @@ def subpage_data(msg_list, is_snap, icons, media_rel_base='', media_dir=None):
 # Sayfa üreticileri
 # ---------------------------------------------------------------------------
 
+def build_media_owner_index(chat_dict, snap_dict):
+    """chat/snap mesajlarındaki 'Media IDs' -> (kaynak, konuşma, tarih, gönderen,
+    Ben mi) eşlemesi kurar. Saklanan medya galerisinde her dosyanın sahibini ve
+    yönünü (Giden/Gelen) göstermek için."""
+    index = {}
+    for src_name, d in (('Sohbet', chat_dict), ('Snap', snap_dict)):
+        if not isinstance(d, dict):
+            continue
+        for conv, msgs in d.items():
+            if not isinstance(msgs, list):
+                continue
+            for m in msgs:
+                mid = ''
+                if isinstance(m, dict):
+                    mid = m.get('Media IDs') or ''
+                if not mid:
+                    continue
+                index.setdefault(mid, (src_name, conv,
+                                       m.get('Created') or '' if isinstance(m, dict) else '',
+                                       m.get('From') or '' if isinstance(m, dict) else '',
+                                       bool(m.get('IsSender')) if isinstance(m, dict) else False))
+    return index
+
+
+def _saved_media_cards(media_dir, owner_index, rel_base):
+    """chat_media/ dosyalarını (yeni -> eski) thumbnail kart listesine çevirir.
+    Sahibi biliniyorsa yön (Giden/Gelen), konuşma ve tarih yazılır; bilinmiyorsa
+    yalnızca tarih gösterilir. Kart dizisi (list[str]) döndürür."""
+    if not media_dir or not os.path.isdir(media_dir):
+        return []
+    try:
+        files = sorted(os.listdir(media_dir), reverse=True)
+    except OSError:
+        return []
+    base = rel_base or ''
+    if base and not base.endswith('/'):
+        base += '/'
+    cards = []
+    for f in files:
+        if os.path.splitext(f)[1].lower() not in ('.jpg', '.jpeg', '.png', '.gif', '.webp', '.mp4', '.mov', '.webm'):
+            continue
+        mid = f.split('_', 1)[1] if '_' in f else os.path.splitext(f)[0]
+        mid = os.path.splitext(mid)[0]
+        src = base + f
+        is_vid = os.path.splitext(f)[1].lower() in ('.mp4', '.mov', '.webm')
+        owner = owner_index.get(mid) if owner_index else None
+        dt = f.split('_')[0] if '_' in f else ''
+        src_badge = ''
+        if owner:
+            src_name, conv, created, from_, is_sender = owner
+            if is_sender:
+                cap = f'Ben → {conv}'
+            else:
+                cap = f'{from_ or conv} → Bana'
+            cap += f' · {created or dt}'
+            src_badge = src_name
+        else:
+            cap = dt or f
+        if is_vid:
+            media_content = (f'<div style="position:relative;">'
+                             f'<video class="thumb-vid" src="{esc(src)}#t=0.1" preload="metadata" muted playsinline></video>'
+                             f'<div class="play-icon"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>'
+                             f'</div>')
+            dtype = 'video'
+        else:
+            media_content = f'<img class="thumb" src="{esc(src)}" loading="lazy" alt="medya">'
+            dtype = 'image'
+        meta = '<div class="meta"><div class="date">' + esc(cap) + '</div>'
+        if src_badge:
+            meta += '<div class="loc">' + esc(src_badge) + '</div>'
+        meta += '</div>'
+        cards.append(
+            f'<div class="media-card" data-modal-src="{esc(src)}" '
+            f'data-modal-type="{dtype}" data-modal-caption="{esc(cap)}">'
+            + media_content + meta + '</div>')
+    return cards
+
+
 def build_thread_main(html_dirs, rel, keys, sub_dir, label):
-    """chat_history.html / snap_history.html ana sayfalarını üretir."""
+    """chat_history.html / snap_history.html ana sayfalarını üretir.
+    (Saklanan Medya galerisi bu sayfalarda DEĞİL, ayrı saved_media.html
+    sayfasında bulunur — böylece ana sayfalar hızlı yüklenir.)"""
     refp = find_ref(html_dirs, rel)
     if not refp:
         print(f'   UYARI: {rel} referansı bulunamadı!')
         return None
-    ref = norm(read_text(refp))
+    ref = _strip_modern_css(norm(read_text(refp)))
     bidx = ref.find('<div style="border: ridge')
     if bidx == -1:
         bidx = ref.find('<div class="rightpanel">')
@@ -804,7 +1498,163 @@ def build_thread_main(html_dirs, rel, keys, sub_dir, label):
     bdx = ref.find('</body>')
     suffix = ref[bdx:] if bdx != -1 else ''
     buttons = ''.join(thread_button(key, sub_dir, label) for key in sorted(keys))
-    return prefix + MODERN_CSS + BORDER_OPEN + buttons + BORDER_CLOSE + RIGHTPANEL_CLOSE + suffix
+    content = (prefix + MODERN_CSS + BORDER_OPEN + buttons + BORDER_CLOSE
+               + RIGHTPANEL_CLOSE + suffix)
+    return translate_chrome(content)
+
+
+def build_inject_page(html_dirs, rel):
+    """En yeni kaynaktan sayfayı kopyalar; stil bloğunu MODERN_CSS ile
+    değiştirirse sayfa görünümü modernize edilir. Tablosuz/h3'süz statik
+    sayfalar (faq, in_app_surveys, feature_emails, search_history) için."""
+    refp = find_ref(html_dirs, rel)
+    if not refp:
+        print(f'   UYARI: {rel} referansı bulunamadı!')
+        return None
+    ref = _strip_modern_css(norm(read_text(refp)))
+    if '<link rel="stylesheet"' in ref or 'preview__inner' in ref:
+        # Harici stilli (Canva-export) sayfa: stil eklentisi yapma, aynen koru
+        return ref
+    # Sayfanın ORİJİNAL stilini KORU, MODERN_CSS'i ayrı bir <style> bloğu olarak
+    # hemen ardına EKLE. (Önceki davranış orijinal stili tamamen değiştiriyordu;
+    # bu yüzden faq/in_app_surveys gibi sayfalar base düzenini kaybediyordu.)
+    st = ref.find('<style')
+    se = -1
+    if st != -1:
+        se = ref.find('</style>', st)
+    if st != -1 and se != -1:
+        end_pos = se + len('</style>')
+        ref = ref[:end_pos] + MODERN_CSS + ref[end_pos:]
+    elif '<head>' in ref:
+        ref = ref.replace('<head>', '<head>' + MODERN_CSS, 1)
+    else:
+        ref = MODERN_CSS + ref
+    return translate_chrome(ref)
+
+
+def _username_summary_section(user_meta):
+    """Birleştirilmiş hesaplarda toplanan kullanıcı adlarını gösteren bölüm."""
+    if not user_meta:
+        return ''
+    labels = user_meta.get('usernames') or {}
+    chosen = user_meta.get('chosen') or ''
+    conflict = user_meta.get('conflict') or False
+    if not labels and not chosen:
+        return ''
+    rows = []
+    for label, uname in sorted(labels.items()):
+        rows.append(
+            f'<tr><td>{esc(label)}</td><td>{esc(uname)}</td></tr>')
+    if chosen:
+        rows.insert(0, f'<tr><td><b>Seçilen (Senkronize)</b></td><td>{esc(chosen)}</td></tr>')
+    rows_html = ''.join(rows)
+    warn = ('<p class="note" style="color:#FF6B6B;">UYARI: Kaynak hesaplarda '
+            'veri kaynağında farklı kullanıcı adları görüldü. En üstteki, '
+            'bu senkronize veride "seçilen" olarak işaretlendiyse birincildir.</p>'
+            if conflict else '')
+    return ('<h3>Toplanan (Senkronize Edilen) Kullanıcı Adları</h3><p class="note">'
+            'Aşağıdaki tablo, verileri senkronize edilen kaynak hesapların '
+            'kullanıcı adlarını gösterir.</p>'
+            + warn +
+            '<table style="table-layout: auto;"><tr><th style="white-space: nowrap;">'
+            '<b>Kaynak</b></th><th><b>Kullanıcı Adı</b></th></tr>'
+            + rows_html + '</table>')
+
+
+# -----------------------------------------------------------------------
+# index.html modern karşılama sayfası
+# -----------------------------------------------------------------------
+INDEX_TILES = [
+    ('chat_history.html', 'Sohbet Geçmişi', 'Gönderilen ve alınan sohbet mesajları, kayıtlar ve medya', '#FFFC00'),
+    ('snap_history.html', 'Snap Geçmişi', 'Gönderilen, alınan ve okunan Snap\u2019lerin geçmişi', '#FF3B57'),
+    ('saved_media.html', 'Saklanan Medya', 'Arşivdeki tüm kaydedilmiş sohbet medyaları (chat_media)', '#FF6B00'),
+    ('memories_history.html', 'Anılarım', 'Kaydedilmiş anılar: medya dosyaları, tarih ve konumlar', '#00E5FF'),
+    ('friends.html', 'Arkadaşlar', 'Arkadaş listesi ve ilişkiler', '#B388FF'),
+    ('account.html', 'Hesap', 'Profil bilgileri ve senkronize hesaplar', '#66BB6A'),
+    ('story_history.html', 'Story Geçmişi', 'Yayınladığın hikayelerin geçmişi', '#FFA726'),
+    ('account_history.html', 'Hesap Geçmişi', 'Hesap etkinlikleri ve değişiklik geçmişi', '#EF5350'),
+    ('user_profile.html', 'Kullanıcı Profili', 'Kullanıcı profili bilgileri', '#26A69A'),
+    ('ranking.html', 'Sıralama & İstatistik', 'Sohbet ve snap istatistikleri', '#5C6BC0'),
+    ('location_history.html', 'Konum Geçmişi', 'Konum bilgileri geçmişi', '#29B6F6'),
+    ('snap_map_places_history.html', 'Snap Haritası Rotaları', 'Ziyaret edilen yerler ve rotalar', '#AB47BC'),
+    ('subscriptions.html', 'Abonelikler', 'Abonelikler ve ödemeler', '#EC407A'),
+    ('cameos_metadata.html', 'Cameos Meta Verisi', 'Cameos kayıtları', '#8D6E63'),
+    ('bitmoji.html', 'Bitmoji', 'Bitmoji avatarları', '#FFD54F'),
+    ('in_app_reports.html', 'Uygulama İçi Raporlar', 'Uygulama içi bildirim raporları', '#A1887F'),
+    ('talk_history.html', 'Talk Geçmişi', 'Snapchat Talk aramaları geçmişi', '#4DB6AC'),
+    ('search_history.html', 'Arama Geçmişi', 'Arama geçmişi', '#7986CB'),
+    ('feature_emails.html', 'Özellik E-postaları', 'Özellik açıklamaları ve e-posta bildirimleri', '#9E9D24'),
+    ('faq.html', 'Sık Sorulan Sorular', 'Veri indirme ve içerikle ilgili SSS', '#FDD835'),
+    ('in_app_surveys.html', 'Uygulama İçi Anketler', 'Uygulama içi anket geçmişi', '#26A269'),
+    ('snapchat_ai.html', 'My AI', 'My AI ile yapılan sohbetler', '#29B6F6'),
+    ('terms_history.html', 'Şartlar Geçmişi', 'Hizmet şartları geçmişi', '#6D4C41'),
+]
+
+_GHOST_SVG = (
+    '<svg viewBox="0 0 100 100" width="68" height="68" aria-hidden="true">'
+    '<g><rect x="6" y="6" width="88" height="88" rx="20" fill="#FFFC00"/>'
+    '<path d="M50 24c10 0 18 8 18 18v12c0 5-2 8-8 8l2 7-9-6-9 6 2-7c-6 0-8-3-8-8V42c0-10 8-18 18-18z" fill="#111"/>'
+    '<circle cx="43" cy="48" r="4" fill="#FFFC00"/><circle cx="57" cy="48" r="4" fill="#FFFC00"/></g></svg>'
+)
+
+
+def build_index(out_html, synced_data, chat_dict, snap_dict, self_username):
+    media_n = len(listdir(os.path.join(synced_data, CHAT_MEDIA_DIR)))
+    mem_n = len(listdir(os.path.join(synced_data, MEMORIES_DIR)))
+    chips = [
+        ('Kullanıcı', self_username or '-'),
+        ('Sohbet', f'{len(chat_dict)} konuşma'),
+        ('Snap', f'{len(snap_dict)} konuşma'),
+        ('Medya', f'{media_n} dosya'),
+        ('Anılar', f'{mem_n} dosya'),
+    ]
+    chip_html = ''.join(
+        f'<span class="chip"><span class="chip-label">{esc(l)}</span><span class="chip-val">{esc(v)}</span></span>'
+        for l, v in chips)
+    cards = []
+    for rel, title, descr, color in INDEX_TILES:
+        if os.path.isfile(os.path.join(out_html, rel)):
+            cards.append(
+                f'<a class="tile" href="html/{esc(rel)}">'
+                f'<div class="tile-accent" style="background:{esc(color)}"></div>'
+                f'<h3>{esc(title)}</h3><p>{esc(descr)}</p></a>')
+    cards_html = '\n'.join(cards)
+    footer = '<p class="footer">Bu sayfa <b>sync.py</b> tarafından üretildi · '
+    footer += '<a href="backups/index.html" style="color:#FFFC00;">senkronizasyon geçmişi</a></p>'
+    return f'''<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snapchat Veri Arşivi</title>
+<style>
+*,*::before,*::after{{box-sizing:border-box}}
+body{{margin:0;font-family:"Avenir Next","Helvetica Neue",Arial,sans-serif;background:#0b0d12;color:#eee}}
+.hero{{padding:48px 32px 36px;background:linear-gradient(135deg,#111318,#1a1d25)}}
+.hero-inner{{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:28px;flex-wrap:wrap}}
+.ghost-logo{{background:#FFFC00;border-radius:22px;padding:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}}
+.hero h1{{margin:0 0 6px;font-size:28px;color:#fff}}
+.hero p{{margin:0;color:#bbb;font-size:15px;max-width:720px;line-height:1.5}}
+.chips{{max-width:1100px;margin:24px auto 0;padding:0 32px;display:flex;flex-wrap:wrap;gap:12px}}
+.chip{{background:#1d2028;border:1px solid #2a2d36;border-radius:40px;padding:10px 16px;display:inline-flex;gap:8px;align-items:center;font-size:13px;color:#ddd}}
+.chip-label{{color:#aaa;font-weight:500}}
+.chip-val{{font-weight:700;color:#fff}}
+.grid{{max-width:1100px;margin:28px auto 0;padding:0 32px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}}
+.tile{{text-decoration:none;color:#fff;background:#16181f;border:1px solid #222;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s,background .2s}}
+.tile:hover{{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.45);background:#1c1e26}}
+.tile-accent{{height:6px;width:100%}}
+.tile h3{{margin:12px 14px 4px;font-size:17px;color:#fff}}
+.tile p{{margin:0 14px 14px;font-size:13px;color:#aaa;line-height:1.45}}
+.empty{{padding:48px 32px;color:#666;font-size:15px;max-width:1100px;margin:0 auto}}
+.footer{{max-width:1100px;margin:32px auto 0;padding:0 32px 48px;font-size:12px;color:#666;text-align:center}}
+</style></head>
+<body>
+<header class="hero"><div class="hero-inner">
+<div class="ghost-logo">{_GHOST_SVG}</div>
+<div><h1>Snapchat Veri Arşivi</h1>
+<p>Tüm Snapchat verilerin tek yerden: sohbetler, snapler, anılar, medya ve daha fazlası.</p></div></div></header>
+<div class="chips">{chip_html}</div>
+<div class="grid">{cards_html}</div>
+{'' if cards_html else '<div class="empty">Henüz sayfa üretilmedi.</div>'}
+{footer}
+</body></html>'''
 
 
 def build_subpage(html_dirs, rel, messages, is_snap, icons, fallback_h1,
@@ -825,6 +1675,12 @@ def build_subpage(html_dirs, rel, messages, is_snap, icons, fallback_h1,
         prefix += f'<div style="display: flex">{BACK_SVG}<h1>{esc(fallback_h1)}</h1></div>'
         suffix = '</div></body></html>'
     cards = subpage_data(messages, is_snap, icons, media_rel_base, media_dir)
+    fab = ''
+    n_media = cards.count('data-modal-src')
+    if n_media:
+        fab = ('<button class="media-fab" '
+               'onclick="if(window.openMediaModal)window.openMediaModal();">'
+               '<span class="fab-dot"></span>Medya (' + str(n_media) + ')</button>')
     body_close_idx = suffix.find('</body>') if suffix else -1
     if body_close_idx != -1:
         pre_body = suffix[:body_close_idx]
@@ -832,7 +1688,7 @@ def build_subpage(html_dirs, rel, messages, is_snap, icons, fallback_h1,
     else:
         pre_body = suffix
         post_body = '</body></html>'
-    return prefix + MODERN_CSS + cards + MODAL_HTML + pre_body + MODAL_JS + post_body
+    return prefix + MODERN_CSS + cards + MODAL_HTML + fab + pre_body + MODAL_JS + post_body
 
 
 def _mem_card(r, fname, memories_rel_base):
@@ -847,7 +1703,7 @@ def _mem_card(r, fname, memories_rel_base):
     cap = ' | '.join(cap_parts)
     if is_vid:
         media_content = (f'<div style="position:relative;">'
-                         f'<video class="thumb-vid" src="{esc(src)}" preload="metadata" muted></video>'
+                         f'<video class="thumb-vid" src="{esc(src)}#t=0.1" preload="metadata" muted playsinline></video>'
                          f'<div class="play-icon"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>'
                          f'</div>')
     else:
@@ -863,6 +1719,98 @@ def _mem_card(r, fname, memories_rel_base):
         '</div></div>')
 
 
+def _strip_modern_css(s):
+    """Referanstan, önceki bir çalıştırmada eklenmiş TÜM MODERN_CSS bloklarını
+    kaldırır. Böylece yeniden üretilmiş bir sayfa referans olarak kullanılsa
+    bile stil bloğu üst üste binmez (idempotentlik)."""
+    sig = '/* --- Modern UI Ekleri --- */'
+    while sig in s:
+        i = s.find(sig)
+        style_start = s.rfind('<style>', 0, i)
+        if style_start == -1:
+            return s
+        style_end = s.find('</style>', i)
+        if style_end == -1:
+            return s
+        s = s[:style_start] + s[style_end + len('</style>'):]
+    return s
+
+
+def inject_leftmenu_nav(html, href):
+    """Sol paneldeki <ul> içine 'Saklanan Medya' bağlantısını ekler.
+    Sayfada sol panel yoksa (bağımsız sayfalar) aynen dönülür (idempotent)."""
+    if not html or 'Saklanan Medya</a>' in html:
+        return html
+    m = re.search(r'<div class="leftpanel">.*?<ul[^>]*>', html, re.S)
+    if not m:
+        return html
+    ul_end = html.find('</ul>', m.end())
+    if ul_end == -1:
+        return html
+    li = '<li><a href="' + href + '">Saklanan Medya</a></li>'
+    return html[:ul_end] + li + html[ul_end:]
+
+
+def build_saved_media(html_dirs, rel, media_dir, owner_index):
+    """saved_media.html — 'Saklanan Medya' galerisini içeren bağımsız sayfa.
+    Sol menüdeki 'Saklanan Medya' bağlantısı bu sayfayı açar."""
+    refp = find_ref(html_dirs, rel)
+    if not refp:
+        print(f'   UYARI: {rel} referansı bulunamadı!')
+        return None
+    ref = _strip_modern_css(norm(read_text(refp)))
+    bidx = ref.find('<div style="border: ridge')
+    if bidx == -1:
+        bidx = ref.find('<div class="rightpanel">')
+    prefix = ref[:bidx] if bidx != -1 else ''
+    bdx = ref.find('</body>')
+    suffix = ref[bdx:] if bdx != -1 else ''
+    # Başlık + açıklamayı bu sayfaya özel yap
+    h1 = prefix.find('<h1>')
+    imp = prefix.find('<p class="important"></p>')
+    if h1 != -1 and imp != -1:
+        prefix = (prefix[:h1] +
+                  '<h1>Saklanan Medya</h1>' +
+                  '<p><p>Arşivdeki kaydedilmiş sohbet medyaları (chat_media/). '
+                  'Sahibi biliniyorsa yön (Ben / Kişi), konuşma ve tarih '
+                  'gösterilir; bilinmiyorsa tarih görünür.</p></p>' +
+                  '<p class="important"></p>' +
+                  prefix[imp + len('<p class="important"></p>'):])
+    cards = _saved_media_cards(media_dir, owner_index, '../chat_media')
+    if not cards:
+        return None
+    page_size = 75
+    total = len(cards)
+    total_pages = (total + page_size - 1) // page_size
+    # Tüm kartları sayfalara böl
+    pages = [cards[i:i + page_size] for i in range(0, total, page_size)]
+    # İlk sayfa HTML'i
+    first_page_html = ''.join(pages[0]) if pages else ''
+    # Kalan sayfaları JSON olarak sakla (sayfa 2'den itibaren)
+    rest_pages = pages[1:] if len(pages) > 1 else []
+    rest_json = json.dumps(rest_pages, ensure_ascii=False)
+    # Pagination bar HTML (üst ve alt için ortak fonksiyon)
+    def pager_bar_html(current_page=1):
+        btns = []
+        for p in range(1, total_pages + 1):
+            if p == current_page:
+                btns.append(f'<button class="page-btn active" aria-current="page">{p}</button>')
+            else:
+                btns.append(f'<button class="page-btn" data-page="{p}">{p}</button>')
+        btns_html = ''.join(btns)
+        return (f'<div class="sm-pager" id="sm-pager-top">'
+                f'<span>Sayfa {current_page} / {total_pages} ({total} medya)</span>'
+                f'<div class="page-btns">{btns_html}</div>'
+                f'</div>')
+    # İlk sayfa pager'ları (üst + alt)
+    pager_html = pager_bar_html(1) + '<div class="gallery-grid" id="sm-grid">' + first_page_html + '</div>' + pager_bar_html(1)
+    gallery = (pager_html
+               + '<script type="application/json" id="sm-rest">'
+               + rest_json + '</script>')
+    return translate_chrome(prefix + MODERN_CSS + gallery + MODAL_HTML
+            + RIGHTPANEL_CLOSE + MODAL_JS + PAGER_JS + suffix)
+
+
 def build_memories(html_dirs, rel, records, memories_rel_base='../memories',
                    memories_dir=None):
     """memories_history.html — galeri grid + modal."""
@@ -870,7 +1818,7 @@ def build_memories(html_dirs, rel, records, memories_rel_base='../memories',
     if not refp:
         print(f'   UYARI: {rel} referansı bulunamadı!')
         return None
-    ref = norm(read_text(refp))
+    ref = _strip_modern_css(norm(read_text(refp)))
     # Prefix: head + leftpanel + rightpanel açılışı + h1 + açıklama, indirme
     # betiğinin hemen öncesine kadar (eski tablo/indirme kısmı atılır).
     rp_idx = ref.find('class="rightpanel">')
@@ -892,7 +1840,7 @@ def build_memories(html_dirs, rel, records, memories_rel_base='../memories',
     # İlk geçiş: mid üzerinden eşleme (mevcut mantık)
     used_files = set()
     unmatched_recs = []
-    cards = []
+    entries = []
     for r in records:
         url = r.get('Media Download Url') or r.get('Download Link') or ''
         mid = extract_mid_from_url(url)
@@ -901,7 +1849,7 @@ def build_memories(html_dirs, rel, records, memories_rel_base='../memories',
             unmatched_recs.append(r)
             continue
         used_files.add(fname)
-        cards.append(_mem_card(r, fname, memories_rel_base))
+        entries.append((str(r.get('Date', '')), _mem_card(r, fname, memories_rel_base)))
 
     # İkinci geçiş: mid'siz kayıtları tarih + tür bazında dosyayla eşle
     # (Snapchat dışa aktarımında URL boş olabiliyor ama dosya diskte var)
@@ -921,7 +1869,8 @@ def build_memories(html_dirs, rel, records, memories_rel_base='../memories',
             d = f.split('_')[0] if '_' in f else ''
             avail_by_date[d].append(f)
 
-# Her tarih grubunda sıralı eşle (uuid yok; gün-içi eşleme keyfi).
+# ------------------------------------------------------------------
+    # Her tarih grubunda sıralı eşle (uuid yok; gün-içi eşleme keyfi).
         # mid'li kayıtlar dosyalarını 1. geçişte ALDIĞI için kalanlar yalnızca
         # url'siz kayıtlarla gerçek dosyalar arasındadır.
         for d, drecs in rec_by_date.items():
@@ -932,27 +1881,62 @@ def build_memories(html_dirs, rel, records, memories_rel_base='../memories',
             sorted_recs = sorted(drecs, key=lambda r: str(r.get('Date', '')))
             for r, fname in zip(sorted_recs, dfiles):
                 used_files.add(fname)
-                cards.append(_mem_card(r, fname, memories_rel_base))
+                entries.append((str(r.get('Date', '')), _mem_card(r, fname, memories_rel_base)))
 
-    gallery = '<div class="gallery-grid">' + ''.join(cards) + '</div>'
-    return prefix + MODERN_CSS + gallery + MODAL_HTML + RIGHTPANEL_CLOSE + MODAL_JS + tail
+    # Yeni -> eski sıralama (tarihsiz kayıtlar en sonda görünür)
+    entries.sort(key=lambda e: e[0], reverse=True)
+    gallery = '<div class="gallery-grid">' + ''.join(c for _, c in entries) + '</div>'
+    content = prefix + MODERN_CSS + gallery + MODAL_HTML + RIGHTPANEL_CLOSE + MODAL_JS + tail
+    return translate_chrome(content)
 
 
-def build_tablo(html_dirs, rel, merged):
+def build_tablo(html_dirs, rel, merged, extra_sections=()):
     """friends / story / account / terms / snapchat_ai gibi 'h3 bölümlü'
     tablolu sayfaları üretir."""
     refp = find_ref(html_dirs, rel)
     if not refp:
         print(f'   UYARI: {rel} referansı bulunamadı!')
         return None
-    ref = norm(read_text(refp))
+    ref = _strip_modern_css(norm(read_text(refp)))
     is_ai = rel.startswith('snapchat_ai')
+
+    # Sağlam gövdeli tek bir HTML beklenir; birden çok </body> içeren bozuk
+    # (örn. geçmiş koşularda birikmiş) referanslardan üretim yapılmaz —
+    # sayfa aynen kopyalanarak korunur.
+    if ref.count('</body>') != 1:
+        print(f'   UYARI: {rel} referansı {ref.count("</body>")} adet </body> içeriyor; '
+              'yeniden üretilmedi, kopya korunacak.')
+        return None
 
     # Bölüm ayrıştırma
     h3s = list(re.finditer(r'<h3>[^<]*</h3>', ref))
+    if not h3s:
+        print(f'   UYARI: {rel} h3 bölümü içermiyor; build_tablo ile üretilemez.')
+        return None
+
+    def tr_h3(tag):
+        """h3 etiketinin içindeki bilinen başlığı Türkçeye çevirir.
+        Çeviri yapılmayan etiketler aynen korunur (HTML varlıkları bozulmaz)."""
+        m = re.match(r'<h3>(.*)</h3>', tag, flags=re.S)
+        if not m:
+            return tag
+        inner = m.group(1)
+        translated = tr(inner)
+        if translated == inner:
+            return tag
+        return '<h3>' + esc(translated) + '</h3>'
+
+    # Son bölümün kuyruğu (</div><script>…</body></html> gibi) her sayfanın
+    # 'suffix' kısmını oluşturur; segmentler oradan başlayan bölgeyi iki kez
+    # üretmemesi için son bölüm tail_start'ta kesilir.
+    ref_tables = list(re.finditer(r'</table>', ref))
+    bod_ref = ref.find('</body>')
+    tail_start = ref_tables[-1].end() if ref_tables else (bod_ref if bod_ref != -1 else len(ref))
     segments = []
     for i, m in enumerate(h3s):
-        end = h3s[i + 1].start() if i + 1 < len(h3s) else len(ref)
+        end = h3s[i + 1].start() if i + 1 < len(h3s) else tail_start
+        if end <= m.start():
+            continue
         segments.append((m.group(0), ref[m.start():end]))
 
     # her JSON anahtarının ilk kaydının alanları (sütun sayısı tespiti)
@@ -1038,7 +2022,7 @@ def build_tablo(html_dirs, rel, merged):
         recs = keys_info[key]['records']
         header_cells = _header_cells(header_row)
         if is_ai:
-            out_parts.append(h3tag)
+            out_parts.append(tr_h3(h3tag))
             out_parts.append(intro) if intro else None
             out_parts.append(_snapchat_ai_cards(recs))
             if i != last_seg:
@@ -1047,12 +2031,12 @@ def build_tablo(html_dirs, rel, merged):
                     out_parts.append(seg[end_table + len('</table>'):])
             continue
         rows_html = ''.join(_record_rows(r, header_cells, len(recs)) for r in recs)
-        out_parts.append(h3tag)
+        out_parts.append(tr_h3(h3tag))
         out_parts.append(intro) if intro else None
         if tab_open:
             out_parts.append(tab_open)
         if header_row:
-            out_parts.append(header_row)
+            out_parts.append(_tr_th_content(header_row))
         out_parts.append(rows_html)
         out_parts.append('</table>')
         # Bölüm sonu fazladan yazıları koru (yalnızca son bölüm değilse;
@@ -1064,36 +2048,51 @@ def build_tablo(html_dirs, rel, merged):
                 out_parts.append(seg[end_table + len('</table>'):])
 
     # JSON'da olup HTML'de bölümü olmayan (yeni veri gelen) anahtarlar için
-    # otomatik bölüm ekle
+    # otomatik bölüm ekle (başlıklar Türkçe çevrilir)
     for key, info in keys_info.items():
         if key in used_keys or not info['records']:
+            continue
+        if not isinstance(info['records'][0], dict):
             continue
         rec = info['records'][0]
         cols = list(rec.keys())
         header_cells = cols
         th_cells = ''.join(
-            '<th style="white-space: nowrap; overflow: hidden;"><b>' + esc(c) + '</b></th>'
+            '<th style="white-space: nowrap; overflow: hidden;"><b>' + esc(tr(c)) + '</b></th>'
             for c in cols)
         header_row = '<tr>' + th_cells + '</tr>'
+        header_row = _tr_th_content(header_row)
+        title = esc(tr(key))
         if is_ai:
-            out_parts.append(f'<h3>{esc(key)}</h3>')
+            out_parts.append(f'<h3>{title}</h3>')
             out_parts.append(_snapchat_ai_cards(info['records']))
             continue
         rows_html = ''.join(_record_rows(r, header_cells, len(info['records'])) for r in info['records'])
-        out_parts.append(f'<h3>{esc(key)}</h3><table style="table-layout: auto;">')
-        out_parts.append(header_row)
+        out_parts.append(f'<h3>{title}</h3><table style="table-layout: auto;">')
+        out_parts.append(_tr_th_content(header_row))
         out_parts.append(rows_html)
         out_parts.append('</table>')
 
     # Sondaki kabuk: son </table>'den sonrası (</div></body> + script + 
     # </html>) aynen korunur; script iki kez yazılmaz.
-    tables = list(re.finditer(r'</table>', ref))
-    if tables:
-        suffix = ref[tables[-1].end():]
+    if ref_tables:
+        suffix = ref[ref_tables[-1].end():]
     else:
         bdx = ref.rfind('</body>')
         suffix = ref[bdx:] if bdx != -1 else '</body>'
-    return ''.join(out_parts) + suffix
+    content = ''.join(out_parts) + suffix
+    # Ekstra bölümleri (örn. kullanıcı adları) sağ panel kapanmadan önce ekle
+    if extra_sections:
+        extra = ''.join(extra_sections)
+        anchor = content.rfind('</div></body>')
+        if anchor != -1:
+            content = content[:anchor] + extra + content[anchor:]
+        elif '<script' in content:
+            anchor = content.rfind('<script')
+            content = content[:anchor] + extra + '</div>' + content[anchor:]
+        else:
+            content = content + extra
+    return content
 
 
 def _section_row_tuples(seg):
@@ -1111,6 +2110,58 @@ def _section_row_tuples(seg):
 
 def _header_cells(header_row):
     return [b for b in re.findall(r'<b>([^<]*)</b>', header_row)]
+
+
+def _tr_th_content(html):
+    """HTML içindeki <th>...</th> metinlerini tr() ile çevirir."""
+    def repl(m):
+        inner = m.group(1)
+        return '<th' + m.group(2) + '>' + esc(tr(inner)) + '</th>'
+    # <th ...>içerik</th> formatını yakala
+    return re.sub(r'(<th[^>]*>)([^<]*)(</th>)', lambda m: m.group(1) + esc(tr(m.group(2))) + m.group(3), html)
+
+
+def _tr_th_content(html):
+    """HTML içindeki <th>...</th> metinlerini tr() ile çevirir."""
+    return re.sub(r'(<th[^>]*>)([^<]*)(</th>)', lambda m: m.group(1) + esc(tr(m.group(2))) + m.group(3), html)
+
+
+def translate_chrome(html):
+    """Sayfa kabuğundaki (sol menü, h1, giriş paragrafları) İngilizce metinleri Türkçeye çevirir.
+    Sadece bilinen chrome metinlerini değiştirir; veri (sohbet isimleri, tarihler) dokunulmaz."""
+    # 1) Sol menü <li><a>...</a></li> içindeki metinler
+    def repl_li(m):
+        before = m.group(1)
+        inner = m.group(2)
+        after = m.group(3)
+        translated = tr(inner)
+        if translated != inner:
+            return before + translated + after
+        return m.group(0)
+    # <li...><a ...>metin</a>...</li> formatı
+    html = re.sub(r'(<li[^>]*><a[^>]*>)([^<]+)(</a>)', lambda m: m.group(1) + tr(m.group(2)) + m.group(3), html)
+
+    # 2) <h1>...</h1> (ilk h1, sayfa başlığı)
+    def repl_h1(m):
+        before = m.group(1)
+        inner = m.group(2)
+        after = m.group(3)
+        translated = tr(inner)
+        if translated != inner:
+            return before + translated + after
+        return m.group(0)
+    html = re.sub(r'(<h1[^>]*>)([^<]+)(</h1>)', repl_h1, html, count=1)
+
+    # 2b) <h1> içi HTML entity'li olabilir (örn. My Selfie & Cameos) - içeriği daha geniş yakala
+    html = re.sub(r'(<h1[^>]*>)([^<]*(?:&[^<]*)*)(<\\/h1>)', repl_h1, html, count=1)
+
+    # 3) <title>...</title>
+    html = re.sub(r'(<title[^>]*>)([^<]+)(</title>)', lambda m: m.group(1) + tr(m.group(2)) + m.group(3), html)
+
+    # 4) <p class="important">...</p> ve h1'den sonraki giriş paragrafları
+    # Giriş paragrafları: h1 ile border/border-ridge arasında kalan metinler
+    # (chat_history.html, snap_history.html gibi)
+    return html
 
 
 def _rec_values(rec):
@@ -1170,23 +2221,137 @@ def log(msg):
     print(msg)
 
 
+def _extract_zip_into(zip_path, target):
+    """Zip'i hedef klasöre açar; zip tek bir üst klasör içeriyorsa içeriklerini
+    üst klasörü kaldırarak hedef köküne yükseltir."""
+    os.makedirs(target, exist_ok=True)
+    with zipfile.ZipFile(zip_path) as zf:
+        zf.extractall(target)
+    entries = [e for e in os.listdir(target)
+               if not e.startswith('__MACOSX') and not (e.startswith('.') and e != '.')]
+    if len(entries) == 1 and os.path.isdir(os.path.join(target, entries[0])):
+        inner = os.path.join(target, entries[0])
+        for e in os.listdir(inner):
+            sp = os.path.join(inner, e)
+            dp = os.path.join(target, e)
+            if not os.path.exists(dp):
+                shutil.move(sp, dp)
+        shutil.rmtree(inner, ignore_errors=True)
+
+
+def resolve_inputs(root):
+    """olddata / newdata / synceddata kaynaklarını 'klasör mü ZIP mi' çözer.
+
+    Kural:
+      * Karmaşık (karışık) durumlar geçerlidir: newdata.zip + olddata (klasör),
+        olddata.zip + newdata (klasör), newdata.zip + synceddata (klasör) ... her
+        rol için ayrı ayrı klasör/zip bağımsız karşılanır.
+      * Bir rolde hem klasör hem ZIP varsa YALNIZCA o rol sorulur
+        (ör. 'newdata: hangisi okunsun? Klasör mü ZIP mi?').
+      * Yalnızca ZIP ya da yalnızca klasör varsa SORULMAZ, otomatik kullanılır.
+      * synceddata varsa (klasör ya da genişletilecek zip) olddata artık rol
+        oynamadığı için olddata SORULMAZ.
+      * Sonuç DAİMA synceddata KLASÖRÜ olarak döner; sonuç asla zip değildir.
+        synceddata klasörü yoksa synceddata.zip varsayılan olarak klasöre
+        genişletilir; var olan synceddata klasörü asla değiştirilmez.
+
+    Dönüş: {isim: kullanılacak dizin}
+    """
+    names = [OLDDATA, NEWDATA, SYNCEDDATA]
+    folder_of = {nm: os.path.join(root, nm) for nm in names}
+    zip_of = {nm: folder_of[nm] + '.zip' for nm in names}
+    # Bir arşiv tabanı zaten var mı? (var -> olddata sorulmaz)
+    has_synced_base = (os.path.isdir(os.path.join(folder_of[SYNCEDDATA], JSON_DIR))
+                       or os.path.isfile(zip_of[SYNCEDDATA]))
+
+    def ask_for(nm):
+        while True:
+            ans = input(f'{nm}: hem klasör hem ZIP var. Hangisi okunsun? [1] '
+                        f'{nm} klasörü  [2] {nm}.zip : ').strip().lower()
+            if ans in ('2', 'zip', 'zip dosyası'):
+                return 'zip'
+            if ans in ('1', 'klasor', 'klasör', 'klasörü', 'folder') or ans == '':
+                return 'folder'
+            print('Geçersiz seçim; 1 (klasör) veya 2 (ZIP) girin.')
+
+    resolved = {}
+    sources = {}
+    for nm in names:
+        folder = folder_of[nm]
+        zipped = zip_of[nm]
+        has_folder = os.path.isdir(folder)
+        has_zip = os.path.isfile(zipped)
+
+        if nm == SYNCEDDATA:
+            if has_folder:
+                resolved[nm] = folder
+                sources[nm] = 'klasör'
+                continue
+            if has_zip:
+                print('   synceddata.zip bulundu; synceddata klasörüne genişletiliyor.')
+                _extract_zip_into(zipped, folder)
+                resolved[nm] = folder
+                sources[nm] = 'synceddata.zip (klasöre genişletildi)'
+                continue
+            resolved[nm] = folder
+            sources[nm] = 'yok'
+            continue
+
+        # olddata yalnızca ilk kurulumda rol oynar; arşiv tabanı varsa sorulmaz
+        if nm == OLDDATA and has_synced_base:
+            if has_folder:
+                resolved[nm] = folder
+                sources[nm] = 'klasör (yalnızca medya envanteri)'
+            else:
+                resolved[nm] = folder
+                sources[nm] = 'yok'
+            continue
+
+        if not has_folder and not has_zip:
+            resolved[nm] = folder
+            sources[nm] = 'yok'
+            continue
+
+        use_zip = has_zip
+        if has_folder and has_zip:
+            use_zip = ask_for(nm) == 'zip'
+        if use_zip:
+            td = tempfile.mkdtemp(prefix=nm + '_tmp_')
+            _TEMP_DIRS.append(td)
+            print(f'   {nm}.zip açılıyor -> geçici klasör...')
+            _extract_zip_into(zipped, td)
+            resolved[nm] = td
+            sources[nm] = nm + '.zip'
+        else:
+            resolved[nm] = folder
+            sources[nm] = 'klasör'
+
+    print('   Kullanılacak kaynaklar:')
+    for nm in names:
+        print(f'      {nm} -> {sources.get(nm, "?")}')
+    return resolved
+
+
 def main():
     root = os.path.dirname(os.path.abspath(__file__))
-    old_data = os.path.join(root, OLDDATA)
-    new_data = os.path.join(root, NEWDATA)
-    synced_data = os.path.join(root, SYNCEDDATA)
+    print('Kaynaklar denetleniyor (klasör / ZIP)...')
+    resolved = resolve_inputs(root)
+    old_data = resolved[OLDDATA]
+    new_data = resolved[NEWDATA]
+    synced_data = resolved[SYNCEDDATA]
 
     has_old = os.path.isdir(old_data)
     has_new = os.path.isdir(new_data)
     has_synced = os.path.isdir(os.path.join(synced_data, JSON_DIR))
 
     if not has_old and not has_new:
-        print('HATA: Ne olddata ne de newdata klasörü bulunamadı.')
-        print(f'Beklenen klasörler: {OLDDATA}/ ve {NEWDATA}/ (bu programa ait kök dizinde)')
+        print('HATA: Ne olddata ne de newdata bulunamadı.')
+        print(f'Beklenenler (programın kök dizininde): {OLDDATA}/ ya da {OLDDATA}.zip '
+              f've {NEWDATA}/ ya da {NEWDATA}.zip')
         sys.exit(1)
 
     if not has_new:
-        print('UYARI: newdata klasörü bulunamadı; sadece olddata işleniyor.')
+        print('UYARI: newdata bulunamadı; sadece olddata işleniyor.')
     if not has_old and not has_synced:
         print('HATA: olddata da yok ki arşiv başlatılabilsin. olddata yoksa newdata da aynı anda synceddata da yok.')
         # newdata tek başına AKSİYON 1 gibi çalışabilir
@@ -1371,25 +2536,42 @@ def main():
     # ------------------------------------------------------------------
     print('\nHTML sayfaları yeniden üretiliyor...')
 
+    # Medya klasörleri (hem ana sayfalardaki hem alt sayfalardaki galeriler
+    # güncel dosyaları görsün)
+    synced_chat_media = os.path.join(synced_data, CHAT_MEDIA_DIR) if has_synced else None
+    new_chat_media = os.path.join(new_data, CHAT_MEDIA_DIR) if has_new else None
+    old_chat_media = os.path.join(old_data, CHAT_MEDIA_DIR) if has_old else None
+    disk_chat_media = synced_chat_media or new_chat_media or old_chat_media
+
     # Ana sayfalar (sohbet / snap listesi)
+    # Saklanan medya galerisi için Media IDs -> (kaynak, konuşma, tarih,
+    # gönderen, yön) dizini
+    owner_index = build_media_owner_index(chat_dict, snap_dict)
+    # Ana sayfa referansı hep ORİJİNAL indirmeden alınır (synceddata/html
+    # içindeki önceki üretim CSS birikimine yol açar)
+    thread_ref = html_import_dirs if html_import_dirs else html_dirs
     for rel in REGEN_THREAD_MAIN:
         is_chat = rel.startswith('chat')
         keys = chat_dict.keys() if is_chat else snap_dict.keys()
         sub_dir = 'chat_history' if is_chat else 'snap_history'
         label = 'Sohbet Geçmişi' if is_chat else 'Snap Geçmişi'
-        content = build_thread_main(html_dirs, rel, keys, sub_dir, label)
+        content = build_thread_main(thread_ref, rel, keys, sub_dir, label)
         if content is not None:
+            content = inject_leftmenu_nav(content, 'saved_media.html')
             write_if_different(os.path.join(out_html, rel), content)
             print(f'   {rel} -> {len(keys)} düğme')
 
+    # Saklanan Medya — ayrı sayfa (sol menüden erişilir)
+    sm_content = build_saved_media(thread_ref, 'chat_history.html',
+                                   disk_chat_media, owner_index)
+    if sm_content is not None:
+        sm_content = inject_leftmenu_nav(sm_content, 'saved_media.html')
+        write_if_different(os.path.join(out_html, 'saved_media.html'), sm_content)
+        print('   saved_media.html güncellendi')
+
     # Alt sayfalar (sohbet / snap mesajları)
-    # Medya klasörleri (subpage'lerden göreceli yollar ve disk yolları)
     chat_media_rel = '../../chat_media'
     snap_media_rel = '../../snap_media'  # snap_media yoksa kullanılmaz
-    synced_chat_media = os.path.join(synced_data, CHAT_MEDIA_DIR) if has_synced else None
-    new_chat_media = os.path.join(new_data, CHAT_MEDIA_DIR) if has_new else None
-    old_chat_media = os.path.join(old_data, CHAT_MEDIA_DIR) if has_old else None
-    disk_chat_media = synced_chat_media or new_chat_media or old_chat_media
 
     for sub, is_chat in (('chat_history', True), ('snap_history', False)):
         merged = chat_dict if is_chat else snap_dict
@@ -1402,6 +2584,8 @@ def main():
                                     _collect_icons(sub_ref, sub, key),
                                     f'Sohbet Geçmişi: {key}' if is_chat else f'Snap Geçmişi: {key}',
                                     media_rel_base=media_base, media_dir=disk_chat_media)
+            if content is not None:
+                content = inject_leftmenu_nav(content, '../saved_media.html')
             write_if_different(os.path.join(out_html, rel_sub), content)
         print(f'   {sub}/ -> {len(merged)} alt sayfa')
 
@@ -1413,6 +2597,36 @@ def main():
         data = merged_regular.get(stem + '.json', {})
         content = build_tablo(tablo_ref, rel, data)
         if content is not None:
+            content = inject_leftmenu_nav(content, 'saved_media.html')
+            write_if_different(os.path.join(out_html, rel), content)
+            print(f'   {rel} güncellendi')
+
+    # Ek tablolu sayfalar (account dahil) — her koşuda yeniden üretilir;
+    # account.html'e birleştirilen hesapların kullanıcı adları da eklenir.
+    # Referans önce orijinal indirmeden (newdata/olddata), yoksa synceddata'dan.
+    misc_ref = tablo_ref + ([os.path.join(synced_data, HTML_DIR)] if has_synced else [])
+    for rel in REGEN_MISC:
+        stem = rel[:-len('.html')]
+        data = merged_regular.get(stem + '.json', {})
+        extra = (_username_summary_section(user_meta),) if rel == 'account.html' else ()
+        content = build_tablo(misc_ref, rel, data, extra_sections=extra)
+        if content is not None:
+            content = inject_leftmenu_nav(content, 'saved_media.html')
+            write_if_different(os.path.join(out_html, rel), content)
+            print(f'   {rel} güncellendi')
+        else:
+            # Yeniden üretilemeyen sayfa için en iyi mevcut kopyayı koru
+            srcp = find_ref(misc_ref, rel)
+            if srcp:
+                shutil.copy2(srcp, os.path.join(out_html, rel))
+                print(f'   {rel} kopya olarak korundu')
+
+    # Tablosuz/h3'süz statik sayfalar: en yeni kaynaktan kopyalanır ve
+    # modern stil eklenir (faq, in_app_surveys, feature_emails, search_history)
+    for rel in REGEN_INJECT:
+        content = build_inject_page(misc_ref, rel)
+        if content is not None:
+            content = inject_leftmenu_nav(content, 'saved_media.html')
             write_if_different(os.path.join(out_html, rel), content)
             print(f'   {rel} güncellendi')
 
@@ -1429,33 +2643,18 @@ def main():
                              memories_rel_base='../memories',
                              memories_dir=disk_memories)
     if content is not None:
+        content = inject_leftmenu_nav(content, 'saved_media.html')
         write_if_different(os.path.join(out_html, REGEN_MEMORIES), content)
         print(f'   {REGEN_MEMORIES} -> {len(records)} kayıt')
 
     # ------------------------------------------------------------------
-    # 6) Statik sayfaların kopyalanması
+    # 6) index.html — modern karşılama sayfası
     # ------------------------------------------------------------------
-    print('\nStatik sayfalar kopyalanıyor (üzerine yazılmaz)...')
-    for page in COPY_PAGES:
-        src = None
-        for root_dir in (new_data if has_new else None,
-                         old_data if has_old else None,
-                         synced_data if has_synced else None):
-            if not root_dir:
-                continue
-            for base in (root_dir, os.path.join(root_dir, HTML_DIR)):
-                cand = os.path.join(base, page)
-                if os.path.isfile(cand):
-                    src = cand
-                    break
-            if src:
-                break
-        if src:
-            # index.html Snapdragon formatında kök dizinde olmalı (html/ altında değil)
-            if page == 'index.html':
-                copy_file(src, os.path.join(synced_data, page))
-            else:
-                copy_file(src, os.path.join(out_html, page))
+    print('\nindex.html modern karşılama sayfası üretiliyor...')
+    index_content = build_index(out_html, synced_data, chat_dict, snap_dict,
+                                self_username)
+    write_if_different(os.path.join(synced_data, 'index.html'), index_content)
+    print('   index.html güncellendi')
 
     # ------------------------------------------------------------------
     # 7) Özet

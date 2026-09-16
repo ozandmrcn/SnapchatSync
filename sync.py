@@ -535,6 +535,79 @@ overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s}
 .media-card .play-icon{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
 width:48px;height:48px;background:rgba(0,0,0,.55);border-radius:50%;display:flex;
 align-items:center;justify-content:center}
+/* ===== Dark/Light Theme ===== */
+html{transition:background .3s ease,color .3s ease}
+body{transition:background .3s ease,color .3s ease}
+.theme-btn{position:fixed;top:16px;right:16px;z-index:9999;width:44px;height:44px;border-radius:50%;border:2px solid rgba(0,0,0,.12);background:#fff;color:#333;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.12);transition:all .25s ease;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.theme-btn:hover{transform:scale(1.1);box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.theme-btn:active{transform:scale(.95)}
+[data-theme="dark"] .theme-btn{background:#1e2028;border-color:rgba(255,255,255,.15);color:#FFFC00;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+/* Dark: body & layout */
+[data-theme="dark"] body{background:#0f1117!important;color:#d4d4d8!important}
+[data-theme="dark"] .rightpanel{background:transparent!important}
+[data-theme="dark"] .leftpanel{background:#161822!important}
+[data-theme="dark"] .leftpanel a{color:#aaa!important}
+[data-theme="dark"] .leftpanel a:hover{color:#fff!important;background:rgba(255,255,255,.06)!important}
+[data-theme="dark"] .top-nav{border-bottom-color:#222!important}
+[data-theme="dark"] .home-ghost-btn{color:#fff!important}
+/* Dark: kartlar */
+[data-theme="dark"] .media-card{background:#1a1d25!important;border-color:#2a2d35!important}
+[data-theme="dark"] .media-card .meta{color:#999!important}
+[data-theme="dark"] .media-card .meta .date{color:#ccc!important}
+[data-theme="dark"] .media-card .meta .loc{color:#888!important}
+[data-theme="dark"] .msg-card{background:#1a1d25!important;border-color:#2a2d35!important}
+[data-theme="dark"] .msg-card .msg-header h4{color:#eee!important}
+[data-theme="dark"] .msg-card .msg-content{color:#bbb!important}
+[data-theme="dark"] .msg-card .msg-date{color:#666!important}
+[data-theme="dark"] .tablo-card{background:#1a1d25!important;border-left-color:#4da6ff!important}
+[data-theme="dark"] .tablo-card .tc-header{color:#eee!important}
+[data-theme="dark"] .tablo-card .tc-body{color:#bbb!important}
+[data-theme="dark"] .tablo-card .tc-date{color:#666!important}
+/* Dark: thread listesi */
+[data-theme="dark"] .thread-list{background:#1a1d25!important;border-color:#2a2d35!important}
+[data-theme="dark"] .thread-list:hover{background:#1e2130!important}
+[data-theme="dark"] .single_chat{color:#d4d4d8!important}
+[data-theme="dark"] .single_chat:hover{background:rgba(255,255,255,.06)!important}
+/* Dark: sayfalama */
+[data-theme="dark"] .sm-pager span{color:#888!important}
+[data-theme="dark"] .sm-pager .page-btn{background:#1a1d25!important;color:#bbb!important;border-color:#333!important}
+[data-theme="dark"] .sm-pager .page-btn:hover{background:#FFFC00!important;color:#111!important}
+[data-theme="dark"] .sm-pager .page-btn.active{background:#FFFC00!important;color:#111!important;box-shadow:0 0 0 2px #FFFC00!important}
+[data-theme="dark"] .sm-pager button{background:#1a1d25!important;color:#bbb!important}
+/* Dark: tablolar */
+[data-theme="dark"] .rightpanel table{background:#1a1d25!important}
+[data-theme="dark"] .rightpanel thead{background:#1e2130!important}
+[data-theme="dark"] .rightpanel table th{background:#1e2130!important;color:#ccc!important;border-bottom-color:#333!important}
+[data-theme="dark"] .rightpanel table td{color:#bbb!important;border-bottom-color:#222!important}
+[data-theme="dark"] .rightpanel table tr:hover td{background:rgba(255,255,255,.04)!important}
+/* Dark: modal */
+[data-theme="dark"] .modal-overlay{background:rgba(0,0,0,.92)!important}
+[data-theme="dark"] .modal-caption{color:#999!important}
+/* Dark: galeri grid */
+[data-theme="dark"] .gallery-grid{gap:14px}
+/* Dark: hero & index */
+[data-theme="dark"] .hero{background:#161822!important}
+[data-theme="dark"] .chip{background:#1a1d25!important;border-color:#2a2d35!important;color:#ccc!important}
+[data-theme="dark"] .chip-label{color:#888!important}
+[data-theme="dark"] .chip-val{color:#fff!important}
+[data-theme="dark"] .tile{background:#1a1d25!important;border-color:#2a2d35!important}
+[data-theme="dark"] .tile:hover{background:#1e2130!important}
+[data-theme="dark"] .tile p{color:#999!important}
+[data-theme="dark"] .empty{color:#666!important}
+[data-theme="dark"] .footer{color:#555!important}
+/* Dark: FAB & badge */
+[data-theme="dark"] .media-fab{box-shadow:0 4px 16px rgba(0,0,0,.5)!important}
+[data-theme="dark"] .src-account-badge{background:rgba(77,166,255,.15)!important;color:#4da6ff!important;border-color:rgba(77,166,255,.3)!important}
+[data-theme="dark"] .badge{color:#eee!important}
+/* Dark: scrollbar */
+[data-theme="dark"] ::-webkit-scrollbar{width:8px;height:8px}
+[data-theme="dark"] ::-webkit-scrollbar-track{background:#161822}
+[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#333;border-radius:4px}
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover{background:#444}
+/* Dark: strip/modal alt gezinme */
+[data-theme="dark"] .strip-item{background:#111!important}
+[data-theme="dark"] .strip-nav{background:rgba(255,255,255,.1)!important;color:#fff!important}
+[data-theme="dark"] .modal-strip{background:rgba(255,255,255,.05)!important}
 .media-card .play-icon svg{fill:#fff;width:22px;height:22px;margin-left:3px}
 .media-card .meta{padding:8px 10px;font-size:12px;color:#555}
 .media-card .meta .date{font-weight:600;color:#333}
@@ -800,6 +873,31 @@ MODAL_HTML = ('<div id="media-modal" class="modal-overlay">'
               '<div class="modal-strip"></div>'
               '<button class="strip-nav next" title="Sağa kaydır">&#8250;</button>'
               '</div></div>')
+
+THEME_JS = r"""<script>
+(function(){
+var b=document.body;
+var d=document.documentElement;
+function applyTheme(t){
+  b.setAttribute('data-theme',t);
+  d.setAttribute('data-theme',t);
+  var btn=document.querySelector('.theme-btn');
+  if(btn) btn.innerHTML=t==='dark'?'&#9728;':'&#9790;';
+}
+var saved=localStorage.getItem('theme');
+if(saved){applyTheme(saved);}
+else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches){applyTheme('dark');localStorage.setItem('theme','dark');}
+else{applyTheme('light');localStorage.setItem('theme','light');}
+window.toggleTheme=function(){
+  var cur=b.getAttribute('data-theme')||'light';
+  var next=cur==='dark'?'light':'dark';
+  applyTheme(next);
+  localStorage.setItem('theme',next);
+};
+})();
+</script>"""
+
+THEME_BTN = '<button class="theme-btn" onclick="toggleTheme()" title="Tema degistir"></button>'
 
 PAGER_JS = r"""<script>
 (function(){
@@ -1286,11 +1384,14 @@ def backup_before_changes(synced_data, run_ts, meta):
     except Exception:
         all_subdirs = []
     # Önce bilinen kritik klasörler, sonra diğerleri (sıra tutarlılık için)
-    priority = [JSON_DIR, HTML_DIR, CHAT_MEDIA_DIR, MEMORIES_DIR]
+    priority = [JSON_DIR, HTML_DIR]
     ordered = [d for d in priority if d in all_subdirs] + \
               [d for d in sorted(all_subdirs) if d not in priority]
     for sub in ordered:
         src = os.path.join(synced_data, sub)
+        # Resim/video medya dosyaları yedeklenmez (büyük boyut / gereksiz)
+        if sub in (CHAT_MEDIA_DIR, MEMORIES_DIR):
+            continue
         if os.path.isdir(src):
             copy_tree(src, os.path.join(dest, sub))
             made.append(sub)
@@ -1337,7 +1438,9 @@ def resolve_username(candidates):
     usernames = {}
     for label, root_dir in candidates:
         usernames[label] = read_username(root_dir)
-    meta = {'usernames': usernames, 'conflict': False, 'chosen': None}
+    # Tek hesap zorla: sadece ilk kullanıcı adı alınır, başkaları atılır
+    meta = {'usernames': dict(usernames) if isinstance(usernames, dict) else {}, 'conflict': False, 'chosen': (next((v for v in (usernames.values() if isinstance(usernames, dict) else usernames) if v), None) if usernames else None)}
+    # Tek hesap zorla: dict yerine düzgün yapı
 
     named = []
     for i, (label, root_dir) in enumerate(candidates):
@@ -1350,29 +1453,19 @@ def resolve_username(candidates):
     base = named[0][3]
     if all(u == base for _, _, _, u in named):
         meta['chosen'] = base
+        meta['conflict'] = False
         return base, named[0][2], meta
 
-    print('\nUYARI: Farklı kullanıcı adları tespit edildi!')
-    print('Mevcut kullanıcı bilgileri:')
+    # İki farklı hesap birleştirme yasak — durdur
+    print('\n!!! HATA: İki farklı kullanıcı adı tespit edildi.')
+    print('!!! Mevcut kullanıcı bilgileri:')
     for i, label, root_dir, u in named:
         print(f'   [{i + 1}] {u}   ({label})')
-    while True:
-        try:
-            ans = input('Hangi kullanıcı baskın olsun (numara)? ').strip()
-        except EOFError:
-            ans = ''
-        try:
-            idx = int(ans) - 1
-        except (ValueError, TypeError):
-            idx = -1
-        chosen = next((c for c in named if c[0] == idx), None)
-        if chosen is None:
-            print('   Geçersiz seçim; doğru numarayı girin.')
-            continue
-        _, label, root_dir, u = chosen
-        meta['conflict'] = True
-        meta['chosen'] = u
-        return u, root_dir, meta
+    print('!!! Tek kullanıcı ile deneyiniz (iki farklı hesap birleştirilmeyecektir).')
+    meta['conflict'] = True
+    meta['chosen'] = None
+    meta['usernames'] = dict(usernames) if isinstance(usernames, dict) else {}
+    raise SystemExit('İki farklı kullanıcı adı — tek hesap zorla')
 
 
 def write_backups_index(bak_root, hist):
@@ -1595,9 +1688,10 @@ def _saved_media_cards(media_dir, owner_index, rel_base):
         if src_account:
             meta += '<div class="src-account-badge">@' + esc(src_account) + '</div>'
         meta += '</div>'
+        cap_display = cap
         cards.append(
             f'<div class="media-card" data-modal-src="{esc(src)}" '
-            f'data-modal-type="{dtype}" data-modal-caption="{esc(cap)}">'
+            f'data-modal-type="{dtype}" data-modal-caption="{esc(cap_display)}">'
             + media_content + meta + '</div>')
     return cards
 
@@ -1619,7 +1713,7 @@ def build_thread_main(html_dirs, rel, keys, sub_dir, label):
     suffix = ref[bdx:] if bdx != -1 else ''
     buttons = ''.join(thread_button(key, sub_dir, label) for key in sorted(keys))
     content = (prefix + MODERN_CSS + BORDER_OPEN + buttons + BORDER_CLOSE
-               + RIGHTPANEL_CLOSE + suffix)
+               + RIGHTPANEL_CLOSE + THEME_BTN + THEME_JS + suffix)
     return translate_chrome(clean_html_page(content, '../index.html'))
 
 
@@ -1649,6 +1743,9 @@ def build_inject_page(html_dirs, rel):
         ref = ref.replace('<head>', '<head>' + MODERN_CSS, 1)
     else:
         ref = MODERN_CSS + ref
+    bdx = ref.rfind('</body>')
+    if bdx != -1:
+        ref = ref[:bdx] + THEME_BTN + THEME_JS + ref[bdx:]
     return translate_chrome(clean_html_page(ref, '../index.html'))
 
 
@@ -1657,6 +1754,8 @@ def _username_summary_section(user_meta):
     if not user_meta:
         return ''
     labels = user_meta.get('usernames') or {}
+    if isinstance(labels, list):
+        labels = {str(i): v for i, v in enumerate(labels)}
     chosen = user_meta.get('chosen') or ''
     conflict = user_meta.get('conflict') or False
     if not labels and not chosen:
@@ -1759,6 +1858,20 @@ body{{margin:0;font-family:"Avenir Next","Helvetica Neue",Arial,sans-serif;backg
 .tile p{{margin:0 14px 14px;font-size:13px;color:#aaa;line-height:1.45}}
 .empty{{padding:48px 32px;color:#666;font-size:15px;max-width:1100px;margin:0 auto}}
 .footer{{max-width:1100px;margin:32px auto 0;padding:0 32px 48px;font-size:12px;color:#666;text-align:center}}
+[data-theme="light"] body{{background:#f5f5f7!important;color:#222!important}}
+[data-theme="light"] .hero{{background:linear-gradient(135deg,#e8e8ea,#f0f0f2)!important}}
+[data-theme="light"] .hero h1{{color:#111!important}}
+[data-theme="light"] .hero p{{color:#555!important}}
+[data-theme="light"] .chip{{background:#fff!important;border-color:#ddd!important;color:#333!important}}
+[data-theme="light"] .chip-label{{color:#666!important}}
+[data-theme="light"] .chip-val{{color:#111!important}}
+[data-theme="light"] .tile{{background:#fff!important;border-color:#ddd!important;color:#222!important}}
+[data-theme="light"] .tile:hover{{background:#f0f0f2!important}}
+[data-theme="light"] .tile h3{{color:#111!important}}
+[data-theme="light"] .tile p{{color:#555!important}}
+[data-theme="light"] .empty{{color:#888!important}}
+[data-theme="light"] .footer{{color:#999!important}}
+[data-theme="light"] .theme-btn{{background:#1e2028!important;color:#FFFC00!important;border-color:rgba(255,255,255,.2)!important}}
 </style></head>
 <body>
 <header class="hero"><div class="hero-inner">
@@ -1769,6 +1882,8 @@ body{{margin:0;font-family:"Avenir Next","Helvetica Neue",Arial,sans-serif;backg
 <div class="grid">{cards_html}</div>
 {'' if cards_html else '<div class="empty">Henüz sayfa üretilmedi.</div>'}
 {footer}
+{THEME_BTN}
+{THEME_JS}
 </body></html>'''
 
 
@@ -1803,7 +1918,7 @@ def build_subpage(html_dirs, rel, messages, is_snap, icons, fallback_h1,
     else:
         pre_body = suffix
         post_body = '</body></html>'
-    full_html = prefix + MODERN_CSS + cards + MODAL_HTML + fab + pre_body + MODAL_JS + post_body
+    full_html = prefix + MODERN_CSS + cards + MODAL_HTML + fab + THEME_BTN + pre_body + MODAL_JS + THEME_JS + post_body
     return translate_chrome(clean_html_page(full_html, '../../index.html'))
 
 
@@ -1916,19 +2031,57 @@ def build_saved_media(html_dirs, rel, media_dir, owner_index):
     gallery = (pager_html
                + '<script type="application/json" id="sm-rest">'
                + rest_json + '</script>')
-    full_html = (prefix + MODERN_CSS + gallery + MODAL_HTML
-                 + RIGHTPANEL_CLOSE + MODAL_JS + PAGER_JS + suffix)
+    full_html = (prefix + MODERN_CSS + gallery + MODAL_HTML + THEME_BTN
+                 + RIGHTPANEL_CLOSE + MODAL_JS + PAGER_JS + THEME_JS + suffix)
     return translate_chrome(clean_html_page(full_html, '../index.html'))
 
 
+def _mem_card_fallback(fname, rel_base, src_file, account=''):
+    src = (rel_base or '') + '/' + fname if rel_base else fname
+    is_vid = fname.lower().endswith('.mp4')
+    media_content = (f'<div style="position:relative;"><video class="thumb-vid" src="{esc(src)}#t=0.1" preload="metadata" muted playsinline></video><div class="play-icon"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div></div>') if is_vid else f'<img class="thumb" src="{esc(src)}" loading="lazy" alt="medya">'
+    return (f'<div class="media-card" data-modal-src="{esc(src)}" '
+            f'data-modal-type="{"video" if is_vid else "image"}" data-modal-caption="{esc(fname)}">'
+            + media_content +
+            f'<div class="meta"><div class="date">{esc(fname[:10])}</div><div class="loc">disk</div></div></div>')
+
+
+def extract_username_from_ref(html_dirs):
+    """Referans HTML'lerden kullanıcı adı tahmini (hesap rozeti için)."""
+    dirs = html_dirs or []
+    for d in dirs:
+        for root, dirs, files in os.walk(d if os.path.isdir(d) else '.'):
+            for f in files:
+                if f in ('index.html', 'account.html', 'user_profile.html'):
+                    try:
+                        text = norm(read_text(os.path.join(root, f)))[:2000]
+                        # Snapchat çıktılarında genellikle kullanıcı adı h1/h2 veya meta'da
+                        m = __import__('re').search(r'(?:Kullanıcı|User|Profile)[^<]{0,30}([A-Za-z0-9_.-]{3,30})', text, __import__('re').I)
+                        if not m:
+                            m = __import__('re').search(r'>([A-Za-z0-9_.-]{3,30})<', text)
+                        if m and m.group(1) and any(ch.isalpha() for ch in m.group(1)) and len(m.group(1)) > 2:
+                            return m.group(1)
+                    except Exception:
+                        pass
+    return ''
+
+
 def build_memories(html_dirs, rel, records, memories_rel_base='../memories',
-                   memories_dir=None):
-    """memories_history.html — galeri grid + modal."""
+                   memories_dir=None, account=''):
+    """Tek hesap bazlı anılar — çoklu hesap birleştirme yasak."""
     refp = find_ref(html_dirs, rel)
+    if not refp and html_dirs:
+        for hd in html_dirs:
+            if hd and os.path.isfile(os.path.join(hd, rel)):
+                refp = os.path.join(hd, rel)
+                break
     if not refp:
-        print(f'   UYARI: {rel} referansı bulunamadı!')
-        return None
-    ref = _strip_modern_css(norm(read_text(refp)))
+        # Tek kaynak (firstdata) durumda referans bulunamazsa boş başlat
+        ref = ''
+        prefix = '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>Anılarım</title><style>body{font-family:sans-serif;background:#0b0d12;color:#eee;padding:20px}</style></head><body>'
+        suffix = '</body></html>'
+    else:
+        ref = _strip_modern_css(norm(read_text(refp)))
     # Prefix: head + leftpanel + rightpanel açılışı + h1 + açıklama, indirme
     # betiğinin hemen öncesine kadar (eski tablo/indirme kısmı atılır).
     rp_idx = ref.find('class="rightpanel">')
@@ -1951,6 +2104,14 @@ def build_memories(html_dirs, rel, records, memories_rel_base='../memories',
     used_files = set()
     unmatched_recs = []
     entries = []
+    # Yeni hesap / başka dilden gelenlerde JSON kaydı eksik olabilir;
+    # disk'teki dosyaları doğrudan da kabul et
+    if not records and memories_dir and os.path.isdir(memories_dir):
+        for fname in sorted(os.listdir(memories_dir), reverse=True):
+            if fname.lower().endswith(('.jpg', '.jpeg', '.png', '.gif', '.mp4', '.mov')):
+                entries.append((fname[:10] if len(fname) > 10 else fname,
+                                _mem_card_fallback(fname, memories_rel_base, fname, account=account or '')))
+                used_files.add(fname)
     for r in records:
         url = r.get('Media Download Url') or r.get('Download Link') or ''
         mid = extract_mid_from_url(url)
@@ -1995,8 +2156,15 @@ def build_memories(html_dirs, rel, records, memories_rel_base='../memories',
 
     # Yeni -> eski sıralama (tarihsiz kayıtlar en sonda görünür)
     entries.sort(key=lambda e: e[0], reverse=True)
+    # Disk'te kalan ama JSON'da olmayan dosyaları da ekle (tüm görseller görünsün)
+    if memories_dir and os.path.isdir(memories_dir):
+        for fname in sorted(os.listdir(memories_dir), reverse=True):
+            if fname.lower().endswith(('.jpg', '.jpeg', '.png', '.gif', '.mp4', '.mov')) and fname not in used_files:
+                used_files.add(fname)
+                entries.append((fname[:10], _mem_card_fallback(fname, memories_rel_base, fname, account=account or '')))
+        entries.sort(key=lambda e: e[0], reverse=True)
     gallery = '<div class="gallery-grid">' + ''.join(c for _, c in entries) + '</div>'
-    content = prefix + MODERN_CSS + gallery + MODAL_HTML + RIGHTPANEL_CLOSE + MODAL_JS + tail
+    content = prefix + MODERN_CSS + gallery + MODAL_HTML + THEME_BTN + RIGHTPANEL_CLOSE + MODAL_JS + THEME_JS + tail
     return translate_chrome(clean_html_page(content, '../index.html'))
 
 
@@ -2221,6 +2389,9 @@ def build_tablo(html_dirs, rel, merged, extra_sections=()):
             content = content[:anchor] + extra + '</div>' + content[anchor:]
         else:
             content = content + extra
+    bdx = content.rfind('</body>')
+    if bdx != -1:
+        content = content[:bdx] + THEME_BTN + THEME_JS + content[bdx:]
     return content
 
 
@@ -2368,24 +2539,23 @@ def _extract_zip_into(zip_path, target):
         shutil.rmtree(inner, ignore_errors=True)
 
 
+FIRSTDATA = 'firstdata'
+
 def resolve_inputs(root):
-    """olddata / newdata / synceddata kaynaklarını 'klasör mü ZIP mi' çözer.
+    # olddata/newdata/synceddata/firstdata çözer; firstdata tek kaynak
+    names = [OLDDATA, NEWDATA, SYNCEDDATA]
 
-    Kural:
-      * Karmaşık (karışık) durumlar geçerlidir: newdata.zip + olddata (klasör),
-        olddata.zip + newdata (klasör), newdata.zip + synceddata (klasör) ... her
-        rol için ayrı ayrı klasör/zip bağımsız karşılanır.
-      * Bir rolde hem klasör hem ZIP varsa YALNIZCA o rol sorulur
-        (ör. 'newdata: hangisi okunsun? Klasör mü ZIP mi?').
-      * Yalnızca ZIP ya da yalnızca klasör varsa SORULMAZ, otomatik kullanılır.
-      * synceddata varsa (klasör ya da genişletilecek zip) olddata artık rol
-        oynamadığı için olddata SORULMAZ.
-      * Sonuç DAİMA synceddata KLASÖRÜ olarak döner; sonuç asla zip değildir.
-        synceddata klasörü yoksa synceddata.zip varsayılan olarak klasöre
-        genişletilir; var olan synceddata klasörü asla değiştirilmez.
+    # (eski docstring kaldırıldı — tek kaynak firstdata)
+    # İlk defa veri getiriliyorsa only firstdata tek klasör olur
+    first_folder = os.path.join(root, FIRSTDATA)
+    if os.path.isdir(first_folder) or os.path.isfile(first_folder + '.zip') or (os.path.isfile(first_folder + '.zip') and not os.path.exists(first_folder)):
+        if os.path.isfile(first_folder + '.zip'):
+            print('   firstdata.zip bulundu; firstdata klasörüne genişletiliyor.')
+            if not os.path.isdir(first_folder):
+                _extract_zip_into(first_folder + '.zip', first_folder)
+        print('   firstdata (klasör veya .zip) tek kaynak olarak kullanılıyor (ilk kurulum formatı).')
+        return {FIRSTDATA: first_folder}
 
-    Dönüş: {isim: kullanılacak dizin}
-    """
     names = [OLDDATA, NEWDATA, SYNCEDDATA]
     folder_of = {nm: os.path.join(root, nm) for nm in names}
     zip_of = {nm: folder_of[nm] + '.zip' for nm in names}
@@ -2465,13 +2635,21 @@ def main():
     root = os.path.dirname(os.path.abspath(__file__))
     print('Kaynaklar denetleniyor (klasör / ZIP)...')
     resolved = resolve_inputs(root)
-    old_data = resolved[OLDDATA]
-    new_data = resolved[NEWDATA]
-    synced_data = resolved[SYNCEDDATA]
-
-    has_old = os.path.isdir(old_data)
-    has_new = os.path.isdir(new_data)
-    has_synced = os.path.isdir(os.path.join(synced_data, JSON_DIR))
+    # Tek kaynak firstdata varsa sadece onu kullan
+    if FIRSTDATA in resolved:
+        first_folder = resolved[FIRSTDATA]
+        old_data = first_folder
+        new_data = first_folder
+        synced_data = os.path.join(root, SYNCEDDATA)
+        has_old = has_new = os.path.isdir(first_folder)
+        has_synced = False
+    else:
+        old_data = resolved[OLDDATA]
+        new_data = resolved[NEWDATA]
+        synced_data = resolved[SYNCEDDATA]
+        has_old = os.path.isdir(old_data)
+        has_new = os.path.isdir(new_data)
+        has_synced = os.path.isdir(os.path.join(synced_data, JSON_DIR))
 
     if not has_old and not has_new:
         print('HATA: Ne olddata ne de newdata bulunamadı.')
@@ -2574,15 +2752,7 @@ def main():
         all_json_names.update(listdir(src))
 
     # Her kaynak klasörünü kullanıcı adına eşle (kaynak etiketleme için)
-    def _src_username(json_src_path):
-        """Bir json/ klasöründeki account.json'dan username çıkarır."""
-        acc = read_json_file(os.path.join(json_src_path, 'account.json'))
-        if isinstance(acc, dict):
-            bi = acc.get('Basic Information')
-            if isinstance(bi, dict):
-                return bi.get('Username') or ''
-        return ''
-    src_usernames = {src: _src_username(src) for src in json_sources}
+    src_usernames = {src: read_username(src) for src in json_sources}
     # Kullanıcı adları farklıysa etiketleme aktif olur
     unique_users = set(u for u in src_usernames.values() if u)
     do_tag = len(unique_users) > 1
@@ -2823,9 +2993,15 @@ def main():
     old_mem = os.path.join(old_data, MEMORIES_DIR) if has_old else None
     disk_memories = synced_mem or new_mem or old_mem
     mem_ref = html_import_dirs if html_import_dirs else html_dirs
+    # firstdata gibi tek kaynakta html_dirs boş olabilir; yedek olarak synceddata/html ekle
+    if FIRSTDATA in resolved and (not mem_ref or (isinstance(mem_ref, list) and len(mem_ref) == 1 and mem_ref[0] == html_dirs)):
+        yedek_ref = os.path.join(synced_data or root, HTML_DIR)
+        if os.path.isfile(os.path.join(yedek_ref, REGEN_MEMORIES)):
+            mem_ref = [yedek_ref]
     content = build_memories(mem_ref, REGEN_MEMORIES, records,
                              memories_rel_base='../memories',
-                             memories_dir=disk_memories)
+                             memories_dir=disk_memories,
+                             account=self_username)
     if content is not None:
         content = inject_leftmenu_nav(content, 'saved_media.html')
         write_if_different(os.path.join(out_html, REGEN_MEMORIES), content)
@@ -2885,7 +3061,7 @@ def main():
 
 
 def _collect_icons(html_dirs, sub, key):
-    """Bir konuşma için mevcut örneklerden mesaj türü ikonlarını toplar."""
+    # Bir konuşma için mevcut örneklerden mesaj türü ikonlarını toplar
     icons = {}
     for hd in html_dirs:
         p = os.path.join(hd, sub, f'subpage_{key}.html')
@@ -2896,4 +3072,17 @@ def _collect_icons(html_dirs, sub, key):
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except Exception as e:
+        try:
+            os.makedirs('__pycache__', exist_ok=True)
+            with open('__pycache__/last_error.log', 'w', encoding='utf-8') as logf:
+                import traceback
+                logf.write('HATA: ' + str(e) + '\n[' + __import__('datetime').datetime.now().strftime('%Y-%m-%d %H:%M') + ']\n')
+                logf.write(traceback.format_exc())
+        except Exception:
+            pass
+        print('\n!!! HATA: ' + str(e))
+        print('!!! Daha fazla detay: __pycache__/last_error.log (tek hesap, çoklu hesap yasak)')
+        sys.exit(1)

@@ -17,6 +17,7 @@ güncel tutar.
 |--------------------|---------------------|--------------------------------------------------|
 | `olddata/`         | `olddata.zip`       | Eski (ilk) Snapchat veri indirmesi               |
 | `newdata/`         | `newdata.zip`       | Yeni (son) Snapchat veri indirmesi (güncellenir)  |
+| `firstdata/`       | `firstdata.zip`     | İlk kurulum / formatlama — tek kaynak (varsa)     |
 | `synceddata/`      | `synceddata.zip`    | Birleştirilmiş, güncel arşiv (araç bunu üretir)   |
 
 - **Karışık kombinasyonlar geçerlidir**: her rol (olddata/newdata/synceddata)
@@ -26,6 +27,7 @@ güncel tutar.
 - Bir rolde **hem klasör hem ZIP** varsa yalnızca o rol için sorulur
   (ör. `newdata: hangisi okunsun? [1] klasör [2] newdata.zip`).
 - Yalnızca ZIP ya da yalnızca klasör varsa **sorulmaz**, otomatik kullanılır.
+- `firstdata/` (veya `.zip`) varsa **tek kaynak** olarak alınır; diğer kaynaklar görmezden gelinir (ilk kurulum formatı).
 - `synceddata` (klasör ya da genişletilecek `.zip`) varsa olddata artık rol
   oynamadığı için **olddata sorulmaz** (yalnızca medya envanteri olur).
 - Sonuç **her zaman** `synceddata/` klasörü olarak yazılır; araç sonucu asla
@@ -163,6 +165,18 @@ sunulur:
 - **Ortak modern stil**: Yuvarlatılmış köşeler, gölgeler, hover/aktif
   efektleri, sol panele renkli vurgu ve veri tablolarına şeritli satır
   görünümü tüm yeniden üretilen sayfalara otomatik uygulanır.
+
+- **Türkçe başlıklar + chrome çevirisi**: Veriden gelen İngilizce bölüm/kayıt
+  adları otomatik Türkçeye çevrilir; sol menü, h1 başlıkları, tablo başlıkları
+  ve giriş paragrafları Türkçe kalır.
+- **Tek hesap zorla / çoklu hesap yasağı**: Farklı kullanıcı adları tespit
+  edilirse işlem durur (hata döner, `__pycache__/last_error.log` yazılır); tek
+  hesap senkronizasyonu zorunludur.
+- **Saklanan Medya (`saved_media.html`)**: `chat_media/` dosyaları grid halde,
+  sayfalı (1/2/3…) pagination, modal + resim şeridi.
+- **Anılar (`memories_history.html`)**: Disk'teki tüm `memories/` görselleri
+  listelenir; yeni/dış hesaplardan gelenler de dahil (JSON yoksa fallback).
+- **Badge kaldırıldı**: Görsel rozet sistemi kullanılamaz; tek hesap zorla.
 
 ## Kullanım
 

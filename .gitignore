@@ -2,3 +2,5 @@ olddata/
 newdata/
 synceddata/
 __pycache__/
+firstdata/
+*.zip

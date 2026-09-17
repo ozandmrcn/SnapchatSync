@@ -202,6 +202,19 @@ sunulur:
   değiştirip `sync.py`'yi tekrar çalıştırman yeterli.
 - İlk senkronizasyon yapıldıktan sonra `olddata/` JSON verileri için bir daha
   kullanılmaz; arşiv ayağa kalktıktan sonra `olddata/` klasörü silinebilir.
+
+---
+
+## Instagram Aracı (`insta/sync.py`)
+
+Instagram veri arşivi senkronizasyon aracı (`insta/` dizini):
+
+- `cd insta && python sync.py`
+- Girdi: `insta/newdata/*.zip` (Instagram HTML dışa aktarım formatı)
+- Çıktı: `insta/synceddata/` (sohbet sayfaları, arama, veri sayfaları, medya sayfası)
+- Çoklu hesap destekler; `index.html` profil seçici ile `chats.html`, `followers.html`, `media.html` vb. filtrelenir.
+- `synceddata/raw/` ZIP'lerde medya hariç (`.jpg`/`.mp4`/`.gif` vb. hariç) orijinal arşiv saklanır.
+- `media.html`: tüm medya dosyaları listelenir; her medya için "Mesaja Git" (`msg=` parametresi) ve "İndir" linki vardır.
 - Araç hiçbir dosyayı silmez: `backups/` altında eski durum her zaman durur.
 - Konsolda Türkçe karakterler farklı görünebilir; bu yalnızca görüntüleme
   meselesidir, üretilen dosyalar UTF-8 olarak doğru yazılır.

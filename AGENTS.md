@@ -33,12 +33,13 @@ Both use **stdlib only** — no `requirements.txt`, no virtualenv needed.
 ## Instagram Tool (`insta/sync.py`) — Key Points
 
 - Input: `insta/newdata/*.zip` (Instagram HTML export format)
-- Output: `insta/synceddata/` with HTML chat pages + search + data pages
+- Output: `insta/synceddata/` with HTML chat pages + search + data pages + media page
 - Processes multiple accounts from ZIPs
-- Preserves raw ZIPs to `synceddata/raw/`
-- **Profile selection**: Main menu (`index.html`) shows profile cards; clicking a profile filters `chats.html` to show only that account's chats. Profile persists via `localStorage` and URL `?profile=` param.
+- Preserves raw ZIPs (medya hariç) to `synceddata/raw/`
+- **Profile selection**: Main menu (`index.html`) shows profile cards; clicking a profile filters `chats.html`, `followers.html`, etc. to show only that account. Profile persists via `localStorage` and URL `?profile=` param. "Filtreyi Temizle" clears filter.
 - **Data pages**: Each account gets `data_<slug>.html` with all non-chat data sections (followers, following, saved posts, etc.)
-- **Typed aggregate pages**: `followers.html`, `following.html`, `saved.html`, `liked_posts.html`, etc. merge data across accounts
+- **Typed aggregate pages**: `followers.html`, `following.html`, `saved.html`, `liked_posts.html`, `media.html`, etc. All subpages respect `?profile=` filter.
+- **Media dedup**: `media.html` lists all media files with source chat/account links ("Mesaja Git", "İndir"). Same filename saved globally once (`synceddata/media/filename`).
 
 ## Data Directories (gitignored)
 
@@ -47,8 +48,9 @@ olddata/       # Snapchat old export
 newdata/       # Snapchat new export  
 firstdata/     # Snapchat first export (single-source mode)
 synceddata/    # Snapchat merged output
-insta/         # Entire Instagram tool + its data dirs
-*.zip          # Any zip files
+insta/newdata/       # Instagram new export (ZIP + folder)
+insta/synceddata/    # Instagram merged output
+*.zip                # Any zip files
 __pycache__/
 ```
 

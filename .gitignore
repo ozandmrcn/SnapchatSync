@@ -4,3 +4,4 @@ synceddata/
 __pycache__/
 firstdata/
 *.zip
+.idea/

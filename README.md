@@ -3,6 +3,7 @@
 ![Python](https://img.shields.io/badge/python-3.8%2B-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-success)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 Merge multiple Snapchat data exports into one always-growing local archive with a modern, fully offline viewer.
 
@@ -170,7 +171,6 @@ The username is read from `json/account.json` → `Basic Information` → `Usern
 - The whole JSON archive is loaded into memory; this is fine for typical Snapchat exports but not intended for multi-gigabyte datasets.
 - The tool never removes old data, so if you delete a conversation on Snapchat, its archived copy remains.
 - `olddata/` JSON can be discarded after the first successful sync, but keep the folder (or at least its media) if you want missing media files to be recoverable.
-- No license file is included in this repository. Add one before redistributing the code.
 
 ## Repository layout
 
@@ -178,5 +178,10 @@ The username is read from `json/account.json` → `Basic Information` → `Usern
 |------|---------|
 | `sync.py` | The entire tool: input resolution, JSON/HTML merging, media copying, viewer generation, backups |
 | `README.md` | This document |
+| `LICENSE` | MIT license |
 | `AGENTS.md` | Repository instructions for AI coding agents |
 | `olddata/`, `newdata/`, `firstdata/`, `synceddata/`, `*.zip` | Local data (git-ignored) |
+
+## License
+
+Released under the [MIT License](LICENSE). Copyright (c) 2026 Ozan Demircan.
